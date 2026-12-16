@@ -1,0 +1,1 @@
+db.users.find({}, {username:1, role:1, passwordHash:1, _id:0}).sort({username:1}).forEach(u => print(u.username.padEnd(14) + u.role.padEnd(8) + u.passwordHash.substring(0,12) + '...  (' + u.passwordHash.length + ' characters, bcrypt hash, not the password)'))

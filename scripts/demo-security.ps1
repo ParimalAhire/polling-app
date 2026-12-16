@@ -11,7 +11,7 @@ Remove-Item $jar -ErrorAction SilentlyContinue
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $body = Join-Path $env:TEMP "demo-body.json"
 
-function Send($title, $method, $path, $json) {
+function Send($title, $method, $path, $json, $shown) {
   $curlArgs = @("-s", "-w", "`nHTTP status: %{http_code}", "-X", $method, "$base$path", "-b", $jar, "-c", $jar)
   if ($json) {
     [IO.File]::WriteAllText($body, $json, $utf8)
@@ -19,12 +19,13 @@ function Send($title, $method, $path, $json) {
   }
   Write-Host ""
   Write-Host "== $title" -ForegroundColor Cyan
-  Write-Host "   $method $path  $json"
+  if (-not $shown) { $shown = $json }
+  Write-Host "   $method $path  $shown"
   & curl.exe @curlArgs
   Write-Host ""
 }
 
-Send "1. Log in as the voter" POST "/api/auth/login" ('{"username":"' + $Username + '","password":"' + $Password + '"}')
+Send "1. Log in as the voter" POST "/api/auth/login" ('{"username":"' + $Username + '","password":"' + $Password + '"}') ('{"username":"' + $Username + '","password":"********"}')
 $polls = (& curl.exe -s -b $jar "$base/api/polls") | ConvertFrom-Json
 $open = @($polls | ForEach-Object { $_ } | Where-Object { $_.status -eq "open" })
 if ($open.Count -eq 0) { Write-Host "No open poll. Ask the admin to create one first." -ForegroundColor Yellow; exit 1 }
