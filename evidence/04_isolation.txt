@@ -1,0 +1,43 @@
+﻿# Test 4: only Nginx is published; MongoDB is isolated
+
+$ docker ps --filter "label=com.docker.compose.project=polling-app" --format "table {{.Names}}\t{{.Ports}}"
+NAMES                 PORTS
+polling-app-nginx-1   0.0.0.0:8090->80/tcp, [::]:8090->80/tcp
+polling-app-app-1     3000/tcp
+polling-app-mongo-1   27017/tcp
+
+$ docker port polling-app-mongo-1
+
+
+$ docker compose exec -T nginx nslookup mongo
+Server:		127.0.0.11
+Address:	127.0.0.11:53
+
+Non-authoritative answer:
+
+*** Can't find mongo: No answer
+
+$ docker compose exec -T nginx sh -c "nslookup app 2>&1 | tail -2"
+Non-authoritative answer:
+
+$ docker compose exec -T app node -e "require('dns').lookup('mongo',(e,a)=>console.log('app -> mongo resolves to',e?e.code:a))"
+app -> mongo resolves to 172.20.0.2
+
+$ docker network inspect polling-app_backend polling-app_frontend --format "{{.Name}} internal={{.Internal}} members={{range .Containers}}{{.Name}} {{end}}"
+polling-app_backend internal=true members=polling-app-app-1 polling-app-mongo-1 
+polling-app_frontend internal=false members=polling-app-nginx-1 polling-app-app-1
+
+$ "host port 27017 reachable: " + (Test-NetConnection localhost -Port 27017 -WarningAction SilentlyContinue).TcpTestSucceeded
+host port 27017 reachable: False
+
+$ docker compose exec -T mongo bash -c "timeout 3 bash -c '</dev/tcp/1.1.1.1/53' 2>/dev/null && echo mongo-internet: REACHABLE || echo mongo-internet: BLOCKED"
+mongo-internet: BLOCKED
+
+# Note: busybox nslookup exits with code 0 even for NXDOMAIN, so the NXDOMAIN message is the result that counts.
+
+$ docker compose exec -T nginx sh -c "getent hosts app && echo app: RESOLVED || echo app: NOT RESOLVED"
+172.19.0.2        app  app
+app: RESOLVED
+
+$ docker compose exec -T nginx sh -c "getent hosts mongo && echo mongo: RESOLVED || echo mongo: NOT RESOLVED"
+mongo: NOT RESOLVED

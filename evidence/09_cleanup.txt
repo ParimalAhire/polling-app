@@ -1,0 +1,49 @@
+﻿# Cleanup: all test entries removed after the tests (the volume itself was NOT deleted)
+
+# Cleanup: remove all test data created by the tests (host: http://localhost:8090)
+
+# Admin logs in
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/login -b/-c cookies-admin -H 'Content-Type: application/json' -d '{"username":"admin","password":"@ADMIN_PW@"}'
+HTTP/1.1 200 OK
+Set-Cookie: sid=***; Path=/; Expires=Wed, 16 Dec 2026 13:05:47 GMT; HttpOnly; SameSite=Lax
+{"username":"admin","role":"admin"}
+
+# List polls
+$ curl.exe -s -i -X GET http://localhost:8090/api/polls -b/-c cookies-admin
+HTTP/1.1 200 OK
+[{"id":"6b221c0d76be7c184c283d83","question":"UI test poll","status":"open","createdAt":"2026-12-16T05:05:17.758Z","hasVoted":false,"showResults":true,"options":[{"text":"Yes","votes":0,"percent":0},{"text":"No","votes":0,"percent":0}],"total":0},{"id":"6b221b12f00c13ffeb53b32f","question":"Parallel vote test","status":"open","createdAt":"2026-12-16T05:01:06.276Z","hasVoted":false,"showResults":true,"options":[{"text":"X","votes":0,"percent":0},{"text":"Y","votes":1,"percent":100}],"total":1},{"id":"6b221b11f00c13ffeb53b32e","question":"<img src=x onerror=alert(1)>","status":"open","createdAt":"2026-12-16T05:01:05.417Z","hasVoted":false,"showResults":true,"options":[{"text":"<b>bold</b>","votes":0,"percent":0},{"text":"B","votes":0,"percent":0}],"total":0},{"id":"6b221b11f00c13ffeb53b32d","question":"Is Nginx a reverse proxy?","status":"closed","createdAt":"2026-12-16T05:01:05.355Z","hasVoted":false,"showResults":true,"options":[{"text":"Yes","votes":0,"percent":0},{"text":"No","votes":0,"percent":0}],"total":0},{"id":"6b221b11f00c13ffeb53b32c","question":"Which container tool do you prefer?","status":"open","createdAt":"2026-12-16T05:01:05.275Z","hasVoted":false,"showResults":true,"options":[{"text":"Docker","votes":2,"percent":100},{"text":"Podman","votes":0,"percent":0},{"text":"Kubernetes","votes":0,"percent":0}],"total":2}]
+
+# Delete poll 'UI test poll'
+$ curl.exe -s -i -X DELETE http://localhost:8090/api/admin/polls/6b221c0d76be7c184c283d83 -b/-c cookies-admin
+HTTP/1.1 200 OK
+{"ok":true}
+
+# Delete poll 'Parallel vote test'
+$ curl.exe -s -i -X DELETE http://localhost:8090/api/admin/polls/6b221b12f00c13ffeb53b32f -b/-c cookies-admin
+HTTP/1.1 200 OK
+{"ok":true}
+
+# Delete poll '<img src=x onerror=alert(1)>'
+$ curl.exe -s -i -X DELETE http://localhost:8090/api/admin/polls/6b221b11f00c13ffeb53b32e -b/-c cookies-admin
+HTTP/1.1 200 OK
+{"ok":true}
+
+# Delete poll 'Is Nginx a reverse proxy?'
+$ curl.exe -s -i -X DELETE http://localhost:8090/api/admin/polls/6b221b11f00c13ffeb53b32d -b/-c cookies-admin
+HTTP/1.1 200 OK
+{"ok":true}
+
+# Delete poll 'Which container tool do you prefer?'
+$ curl.exe -s -i -X DELETE http://localhost:8090/api/admin/polls/6b221b11f00c13ffeb53b32c -b/-c cookies-admin
+HTTP/1.1 200 OK
+{"ok":true}
+
+
+$ (script on stdin) mongosh as the app user
+deleted test users: 5
+deleted login-attempt records: 2
+deleted sessions: 7
+--- final state ---
+polls: 0
+users: [{"username":"admin","role":"admin"}]
+loginAttempts: 0, sessions: 0

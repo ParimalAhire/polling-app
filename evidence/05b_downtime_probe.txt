@@ -1,0 +1,8 @@
+﻿# Test 5b: availability during the redeploy above (GET /health through Nginx about every 0.1 s; 000 = no connection)
+total requests: 306
+HTTP 200: 303 requests
+HTTP 502: 3 requests
+non-200 lines:
+10:32:07.236 502
+10:32:07.410 502
+10:32:07.579 502

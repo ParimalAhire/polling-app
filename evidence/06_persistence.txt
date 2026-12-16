@@ -1,0 +1,63 @@
+﻿# Test 6: data survives 'docker compose down' then 'docker compose up -d' (no -v)
+
+=== BEFORE (admin session cookie from the earlier tests) ===
+
+$ (curl.exe -s -b "$jar\admin.txt" http://localhost:8090/api/polls | ConvertFrom-Json | ForEach-Object { $_ } | Sort-Object question | ForEach-Object { "{0} | {1} | total={2} | {3}" -f $_.question, $_.status, $_.total, (($_.options | ForEach-Object { "$($_.text)=$($_.votes)" }) -join ", ") }) -join "`n"
+<img src=x onerror=alert(1)> | open | total=0 | <b>bold</b>=0, B=0
+Is Nginx a reverse proxy? | closed | total=0 | Yes=0, No=0
+Parallel vote test | open | total=1 | X=0, Y=1
+Which container tool do you prefer? | open | total=2 | Docker=2, Podman=0, Kubernetes=0
+
+$ curl.exe -s -b "$jar\admin.txt" http://localhost:8090/api/admin/stats
+{"polls":4,"openPolls":3,"closedPolls":1,"voters":4,"votes":3}
+
+$ docker volume ls --filter name=polling-app
+DRIVER    VOLUME NAME
+local     polling-app_mongo_data
+
+$ docker inspect polling-app-mongo-1 --format "{{range .Mounts}}{{.Type}} {{.Name}} -> {{.Destination}}{{println}}{{end}}"
+volume b4e18e760d59e21f20a4c784a0f248a5e8982e7d3a57f1c3d55b2036d8cc6f49 -> /data/configdb
+volume polling-app_mongo_data -> /data/db
+
+=== docker compose down (containers and networks removed, volume kept) ===
+
+$ docker compose down
+
+
+$ docker compose ps -a
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+
+$ docker volume ls --filter name=polling-app
+DRIVER    VOLUME NAME
+local     polling-app_mongo_data
+
+=== docker compose up -d ===
+
+$ docker compose up -d
+
+
+$ docker compose ps
+NAME                  IMAGE                COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+polling-app-app-1     polling-app:latest   "docker-entrypoint.s…"   app       37 seconds ago   Up 31 seconds (healthy)   3000/tcp
+polling-app-mongo-1   polling-mongo:1.0    "docker-entrypoint.s…"   mongo     37 seconds ago   Up 36 seconds (healthy)   27017/tcp
+polling-app-nginx-1   polling-nginx:1.0    "/docker-entrypoint.…"   nginx     37 seconds ago   Up 25 seconds (healthy)   0.0.0.0:8090->80/tcp, [::]:8090->80/tcp
+
+$ docker compose logs app --no-color
+app-1  | Connected to MongoDB (attempt 1)
+app-1  | Indexes ready
+app-1  | Admin account already exists
+app-1  | Polling app v2.0 listening on port 3000
+
+=== AFTER (same old cookies, no new login) ===
+
+$ (curl.exe -s -b "$jar\admin.txt" http://localhost:8090/api/polls | ConvertFrom-Json | ForEach-Object { $_ } | Sort-Object question | ForEach-Object { "{0} | {1} | total={2} | {3}" -f $_.question, $_.status, $_.total, (($_.options | ForEach-Object { "$($_.text)=$($_.votes)" }) -join ", ") }) -join "`n"
+<img src=x onerror=alert(1)> | open | total=0 | <b>bold</b>=0, B=0
+Is Nginx a reverse proxy? | closed | total=0 | Yes=0, No=0
+Parallel vote test | open | total=1 | X=0, Y=1
+Which container tool do you prefer? | open | total=2 | Docker=2, Podman=0, Kubernetes=0
+
+$ curl.exe -s -b "$jar\admin.txt" http://localhost:8090/api/admin/stats
+{"polls":4,"openPolls":3,"closedPolls":1,"voters":4,"votes":3}
+
+$ curl.exe -s -b "$jar\alice.txt" http://localhost:8090/api/me
+{"username":"alice_test","role":"voter"}

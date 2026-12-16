@@ -1,0 +1,50 @@
+﻿# Test 5: change version v1.0 -> v2.0 and redeploy only the app container
+
+=== BEFORE ===
+
+$ docker inspect polling-app-mongo-1 polling-app-app-1 polling-app-nginx-1 --format '{{.Name}}  id={{.Id}}  started={{.State.StartedAt}}'
+/polling-app-mongo-1  id=e17c80102f806fed40c1643c3550ba311074beadb5f072b7fa78e3602e0aceea  started=2026-12-16T04:41:52.8817741Z
+/polling-app-app-1  id=a9c5393fd9bb9ea2ad2b1ffe17f03e666d6f93d9a6725189fff688535545f341  started=2026-12-16T04:59:33.6769378Z
+/polling-app-nginx-1  id=1835d2086cb7c307c7c806c8eb1d5ee1f92069252dbbbb3528bd9df301a696c4  started=2026-12-16T04:59:39.366292Z
+
+$ curl.exe -s http://localhost:8090/api/version
+{"version":"v1.0","container":"a9c5393fd9bb"}
+
+=== CHANGE THE CODE: app/version.js ===
+
+$ Get-Content app\version.js
+// The version label shown in the page footer.
+// Change this one line (for example to "v2.0") to demonstrate a redeploy.
+module.exports = "v2.0";
+
+=== REDEPLOY ONLY THE APP ===
+
+$ docker compose up -d --build --no-deps app
+#7 CACHED
+#8 CACHED
+#9 [4/5] RUN npm ci --omit=dev && npm cache clean --force
+#9 CACHED
+ Image polling-app:latest Built 
+ Container polling-app-app-1 Recreate 
+ Container polling-app-app-1 Recreated 
+ Container polling-app-app-1 Starting 
+ Container polling-app-app-1 Started 
+
+=== AFTER ===
+
+$ docker inspect polling-app-mongo-1 polling-app-app-1 polling-app-nginx-1 --format '{{.Name}}  id={{.Id}}  started={{.State.StartedAt}}'
+/polling-app-mongo-1  id=e17c80102f806fed40c1643c3550ba311074beadb5f072b7fa78e3602e0aceea  started=2026-12-16T04:41:52.8817741Z
+/polling-app-app-1  id=98005b8e30481221975557333eb0aa8b2a6a5816aef1c22cde0ed9194adfe5dc  started=2026-12-16T05:02:06.3383978Z
+/polling-app-nginx-1  id=1835d2086cb7c307c7c806c8eb1d5ee1f92069252dbbbb3528bd9df301a696c4  started=2026-12-16T04:59:39.366292Z
+
+$ docker compose ps
+NAME                  IMAGE                                                                     COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+polling-app-app-1     polling-app:latest                                                        "docker-entrypoint.s…"   app       14 seconds ago   Up 12 seconds (healthy)   3000/tcp
+polling-app-mongo-1   sha256:dde94a8dda52eea0ce5deeb818717e03ad1eb7ea2edd6d76fbccae84737d04b3   "docker-entrypoint.s…"   mongo     21 minutes ago   Up 20 minutes (healthy)   27017/tcp
+polling-app-nginx-1   polling-nginx:1.0                                                         "/docker-entrypoint.…"   nginx     2 minutes ago    Up 2 minutes (healthy)    0.0.0.0:8090->80/tcp, [::]:8090->80/tcp
+
+$ curl.exe -s http://localhost:8090/api/version
+{"version":"v2.0","container":"98005b8e3048"}
+
+$ curl.exe -s -o NUL -w "page via nginx: HTTP %{http_code}\n" http://localhost:8090/
+page via nginx: HTTP 200

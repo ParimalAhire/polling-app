@@ -1,0 +1,168 @@
+﻿# Test 2: docker compose up -d --build, then check health (host port 8090 in .env; 8080 is used by Tomcat9, 8081 by an Oracle listener)
+
+$ docker compose up -d --build
+docker :  Image polling-app:latest Building 
+At line:5 char:8
++ $out = docker compose up -d --build 2>&1 | Out-String; Add-Content $g ...
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Image polling-app:latest Building :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Image polling-nginx:1.0 Building 
+ Image polling-mongo:1.0 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.37kB done
+#1 DONE 0.0s
+
+#2 [app internal] load build definition from Dockerfile
+#2 transferring dockerfile: 563B done
+#2 DONE 0.0s
+
+#3 [mongo internal] load build definition from Dockerfile
+#3 transferring dockerfile: 410B done
+#3 DONE 0.0s
+
+#4 [nginx internal] load build definition from Dockerfile
+#4 transferring dockerfile: 197B done
+#4 DONE 0.0s
+
+#5 [mongo internal] load metadata for docker.io/library/mongo:8.0
+#5 DONE 0.0s
+
+#6 [nginx internal] load metadata for docker.io/library/nginx:1.30-alpine
+#6 DONE 0.0s
+
+#7 [app internal] load metadata for docker.io/library/node:26-alpine
+#7 DONE 0.1s
+
+#8 [mongo internal] load .dockerignore
+#8 transferring context: 2B done
+#8 DONE 0.0s
+
+#9 [nginx internal] load .dockerignore
+#9 transferring context: 2B done
+#9 DONE 0.0s
+
+#10 [app internal] load .dockerignore
+#10 transferring context: 130B done
+#10 DONE 0.0s
+
+#11 [mongo internal] load build context
+#11 transferring context: 737B done
+#11 DONE 0.0s
+
+#12 [nginx internal] load build context
+#12 transferring context: 1.38kB done
+#12 DONE 0.0s
+
+#13 [app internal] load build context
+#13 transferring context: 717B done
+#13 DONE 0.0s
+
+#14 [mongo 1/2] FROM docker.io/library/mongo:8.0@sha256:a41c17abd625b1417858c7c316906cf295f219a8d2fa19340b96be04b3233908
+#14 resolve docker.io/library/mongo:8.0@sha256:a41c17abd625b1417858c7c316906cf295f219a8d2fa19340b96be04b3233908 0.0s done
+#14 DONE 0.0s
+
+#15 [app 1/5] FROM docker.io/library/node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
+#15 resolve docker.io/library/node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e 0.0s done
+#15 DONE 0.0s
+
+#16 [nginx 1/2] FROM docker.io/library/nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+#16 resolve docker.io/library/nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce 0.0s done
+#16 CACHED
+
+#17 [mongo 2/2] COPY init-app-user.js /docker-entrypoint-initdb.d/init-app-user.js
+#17 CACHED
+
+#18 [app 3/5] COPY package.json package-lock.json ./
+#18 CACHED
+
+#19 [app 2/5] WORKDIR /app
+#19 CACHED
+
+#20 [app 4/5] RUN npm ci --omit=dev && npm cache clean --force
+#20 CACHED
+
+#21 [nginx 2/2] COPY nginx.conf /etc/nginx/nginx.conf
+#21 DONE 0.0s
+
+#22 [app 5/5] COPY --chown=node:node . .
+#22 DONE 0.0s
+
+#23 [mongo] exporting to image
+#23 exporting layers 0.0s done
+#23 exporting manifest sha256:ad901a08b57bc2b011ce81d51180717fe4c9e727b0b484594d4fd6581ce58597 done
+#23 exporting config sha256:7b1097a23723a26eba7adad8ff83382f9205b2812ab696bc7177d44ad82fed95 done
+#23 exporting attestation manifest sha256:412e495effcb01c7e3ec352a8a7b1020d458d2a66a0b8f89f5a28c1a3a26e6f6 done
+#23 exporting manifest list sha256:c7029c2788f0253ca86d43c7986f58153a671b916aa5868a3b5279685d0b1bf2 done
+#23 naming to docker.io/library/polling-mongo:1.0 done
+#23 unpacking to docker.io/library/polling-mongo:1.0 done
+#23 DONE 0.1s
+
+#24 [nginx] exporting to image
+#24 exporting layers 0.1s done
+#24 exporting manifest sha256:be9641169589ef896fbe39bf6caf914bf028b69e73247177e977c40c2ad184e2 0.0s done
+#24 exporting config sha256:2ac8833f6c10f8232d41554ba30aea6fa54ad3fe44b9615b7ae10378190fa3e0 0.0s done
+#24 exporting attestation manifest sha256:cda41f641b8ca6a24a29eac4c827e3c926c10269d6473ad6391bd17fd7c42832 0.0s done
+#24 exporting manifest list sha256:4c7974eb205adcbec3686785173f5e0653314d6f07886c218aefc0a74cebf07e 0.0s done
+#24 naming to docker.io/library/polling-nginx:1.0
+#24 naming to docker.io/library/polling-nginx:1.0 done
+#24 unpacking to docker.io/library/polling-nginx:1.0 0.0s done
+#24 DONE 0.3s
+
+#25 [mongo] resolving provenance for metadata file
+#25 DONE 0.0s
+
+#26 [app] exporting to image
+#26 exporting layers 0.1s done
+#26 exporting manifest sha256:8d25ecf5b42cc720f53780fdf35465cc4e8ba997a2f3d82819dceaae7d5b6713 0.0s done
+#26 exporting config sha256:b253e3954e32e11aee5e9a781727e7c6c81bb9d7603b2169b1226623de94349e 0.0s done
+#26 exporting attestation manifest sha256:ff078c445c8278e0269621050cf3117a8ff060019f8e3b35a1f3ea11a4bfac2e 0.0s done
+#26 exporting manifest list sha256:3e316bd96fd917d6aab6b44c01b2a059b1f26aeac2a2756d23fad5bccce1d7d8 0.0s done
+#26 naming to docker.io/library/polling-app:latest done
+#26 unpacking to docker.io/library/polling-app:latest 0.0s done
+#26 DONE 0.2s
+
+#27 [nginx] resolving provenance for metadata file
+#27 DONE 0.0s
+
+#28 [app] resolving provenance for metadata file
+#28 DONE 0.0s
+ Image polling-mongo:1.0 Built 
+ Image polling-app:latest Built 
+ Image polling-nginx:1.0 Built 
+ Container polling-app-mongo-1 Running 
+ Container polling-app-app-1 Recreate 
+ Container polling-app-app-1 Recreated 
+ Container polling-app-nginx-1 Recreate 
+ Container polling-app-nginx-1 Recreated 
+ Container polling-app-mongo-1 Waiting 
+ Container polling-app-mongo-1 Healthy 
+ Container polling-app-app-1 Starting 
+ Container polling-app-app-1 Started 
+ Container polling-app-app-1 Waiting 
+ Container polling-app-app-1 Healthy 
+ Container polling-app-nginx-1 Starting 
+ Container polling-app-nginx-1 Started 
+
+
+$ docker compose ps
+NAME                  IMAGE                                                                     COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+polling-app-app-1     polling-app:latest                                                        "docker-entrypoint.s…"   app       32 seconds ago   Up 31 seconds (healthy)   3000/tcp
+polling-app-mongo-1   sha256:dde94a8dda52eea0ce5deeb818717e03ad1eb7ea2edd6d76fbccae84737d04b3   "docker-entrypoint.s…"   mongo     19 minutes ago   Up 18 minutes (healthy)   27017/tcp
+polling-app-nginx-1   polling-nginx:1.0                                                         "/docker-entrypoint.…"   nginx     32 seconds ago   Up 25 seconds (healthy)   0.0.0.0:8090->80/tcp, [::]:8090->80/tcp
+
+$ docker compose exec -T app id
+uid=1000(node) gid=1000(node) groups=1000(node)
+
+$ docker compose logs app --no-color
+app-1  | Connected to MongoDB (attempt 1)
+app-1  | Indexes ready
+app-1  | Admin account already exists
+app-1  | Polling app v1.0 listening on port 3000
+
+$ curl.exe -s http://localhost:8090/health
+{"status":"ok","database":"connected","version":"v1.0"}
+
+$ curl.exe -s http://localhost:8090/api/version
+{"version":"v1.0","container":"a9c5393fd9bb"}

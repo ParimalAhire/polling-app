@@ -1,0 +1,102 @@
+﻿# Test 1: docker compose config (passwords and secrets hidden)
+
+$ docker compose config --quiet
+exit code: 0
+
+$ docker compose config   (passwords/secret replaced by ******** before saving)
+name: polling-app
+services:
+  app:
+    restart: unless-stopped
+    environment:
+      ADMIN_PASSWORD: ********
+      ADMIN_USERNAME: admin
+      MONGO_DB: pollsdb
+      MONGO_HOST: mongo
+      MONGO_PASSWORD: ********
+      MONGO_USER: pollapp
+      PORT: "3000"
+      SESSION_SECRET: ********
+    image: polling-app:latest
+    networks:
+      backend: null
+      frontend: null
+    build:
+      context: E:\GitRepo\polling-app\app
+      dockerfile: Dockerfile
+    depends_on:
+      mongo:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null http://127.0.0.1:3000/health
+      timeout: 5s
+      interval: 10s
+      retries: 5
+      start_period: 15s
+  mongo:
+    restart: unless-stopped
+    environment:
+      APP_DB_NAME: pollsdb
+      APP_DB_PASSWORD: ********
+      APP_DB_USER: pollapp
+      MONGO_INITDB_ROOT_PASSWORD: ********
+      MONGO_INITDB_ROOT_USERNAME: admin
+    image: polling-mongo:1.0
+    networks:
+      backend: null
+    volumes:
+      - type: volume
+        source: mongo_data
+        target: /data/db
+        volume: {}
+    build:
+      context: E:\GitRepo\polling-app\mongo
+      dockerfile: Dockerfile
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'mongosh --quiet -u "$$APP_DB_USER" -p "$$APP_DB_PASSWORD" --authenticationDatabase
+          "$$APP_DB_NAME" "$$APP_DB_NAME" --eval ''quit(db.runCommand({ping:1}).ok ===
+          1 ? 0 : 1)'''
+      timeout: 10s
+      interval: 10s
+      retries: 6
+      start_period: 30s
+  nginx:
+    restart: unless-stopped
+    image: polling-nginx:1.0
+    networks:
+      frontend: null
+    build:
+      context: E:\GitRepo\polling-app\nginx
+      dockerfile: Dockerfile
+    depends_on:
+      app:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null http://127.0.0.1/nginx-health
+      timeout: 5s
+      interval: 10s
+      retries: 5
+      start_period: 5s
+    ports:
+      - mode: ingress
+        target: 80
+        published: "8081"
+        protocol: tcp
+networks:
+  backend:
+    name: polling-app_backend
+    internal: true
+  frontend:
+    name: polling-app_frontend
+volumes:
+  mongo_data:
+    name: polling-app_mongo_data
+

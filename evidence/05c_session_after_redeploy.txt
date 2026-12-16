@@ -1,0 +1,15 @@
+# Session survives a redeploy: the same cookie file as before the redeploy is used (host: http://localhost:8090)
+
+# Alice's old cookie after the app container was re-created
+$ curl.exe -s -i -X GET http://localhost:8090/api/me -b/-c cookies-alice
+HTTP/1.1 200 OK
+{"username":"alice_test","role":"voter"}
+CHECK: still logged in as alice_test -> PASS
+
+# Admin's old cookie after the redeploy
+$ curl.exe -s -i -X GET http://localhost:8090/api/admin/stats -b/-c cookies-admin
+HTTP/1.1 200 OK
+{"polls":4,"openPolls":3,"closedPolls":1,"voters":4,"votes":3}
+CHECK: admin session still valid -> PASS
+
+Failed checks: 0

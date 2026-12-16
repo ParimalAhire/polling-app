@@ -1,0 +1,14 @@
+﻿# Database checks: hashed passwords, indexes, sessions stored in MongoDB
+
+$ (script on stdin) mongosh as the app user
+users (hash shortened):
+  admin  role=admin  hash=$2b$10$... (length 60)
+  alice_test  role=voter  hash=$2b$10$... (length 60)
+  bob_test  role=voter  hash=$2b$10$... (length 60)
+  lock_test  role=voter  hash=$2b$10$... (length 60)
+  mallory_test  role=voter  hash=$2b$10$... (length 60)
+indexes on users: ["_id_","username_1 (unique)"]
+indexes on loginAttempts: ["_id_","expiresAt_1 (TTL)"]
+indexes on polls: ["_id_","createdAt_-1"]
+sessions stored in MongoDB: 6
+a poll's voters field holds user ids only: ["object","object"]

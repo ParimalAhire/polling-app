@@ -1,0 +1,302 @@
+# Tests 3, 7, 8: login, roles, voting, one vote per user (host: http://localhost:8090)
+
+# Not logged in: poll list is refused
+$ curl.exe -s -i -X GET http://localhost:8090/api/polls
+HTTP/1.1 401 Unauthorized
+{"error":"Please log in."}
+CHECK: 401 without login -> PASS
+
+# Not logged in: admin page redirects to login
+$ curl.exe -s -i -X GET http://localhost:8090/admin
+HTTP/1.1 302 Found
+Location: /
+Found. Redirecting to /
+CHECK: 302 redirect -> PASS
+
+# Register voter alice_test
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/register -b/-c cookies-alice -H 'Content-Type: application/json' -d '{"username":"alice_test","password":"TestPass123"}'
+HTTP/1.1 201 Created
+Set-Cookie: sid=***; Path=/; Expires=Wed, 16 Dec 2026 13:01:04 GMT; HttpOnly; SameSite=Lax
+{"username":"alice_test","role":"voter"}
+CHECK: 201 created -> PASS
+
+# Register voter bob_test
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/register -b/-c cookies-bob -H 'Content-Type: application/json' -d '{"username":"bob_test","password":"TestPass123"}'
+HTTP/1.1 201 Created
+Set-Cookie: sid=***; Path=/; Expires=Wed, 16 Dec 2026 13:01:04 GMT; HttpOnly; SameSite=Lax
+{"username":"bob_test","role":"voter"}
+CHECK: 201 created -> PASS
+
+# Register again with the same name
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/register -H 'Content-Type: application/json' -d '{"username":"alice_test","password":"TestPass123"}'
+HTTP/1.1 409 Conflict
+{"error":"That username is already taken."}
+CHECK: 409 duplicate -> PASS
+
+# Register using the admin's name
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/register -H 'Content-Type: application/json' -d '{"username":"admin","password":"TestPass123"}'
+HTTP/1.1 409 Conflict
+{"error":"That username is already taken."}
+CHECK: 409 admin name taken -> PASS
+
+# Register with a weak password
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/register -H 'Content-Type: application/json' -d '{"username":"weak_test","password":"abc"}'
+HTTP/1.1 400 Bad Request
+{"error":"Password must be 8 to 72 characters."}
+CHECK: 400 weak password -> PASS
+
+# Register trying to make myself admin (extra field role)
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/register -b/-c cookies-mallory -H 'Content-Type: application/json' -d '{"username":"mallory_test","password":"TestPass123","role":"admin"}'
+HTTP/1.1 201 Created
+Set-Cookie: sid=***; Path=/; Expires=Wed, 16 Dec 2026 13:01:04 GMT; HttpOnly; SameSite=Lax
+{"username":"mallory_test","role":"voter"}
+
+# Who am I (mallory)?
+$ curl.exe -s -i -X GET http://localhost:8090/api/me -b/-c cookies-mallory
+HTTP/1.1 200 OK
+{"username":"mallory_test","role":"voter"}
+CHECK: role is voter, not admin -> PASS
+
+# Admin logs in
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/login -b/-c cookies-admin -H 'Content-Type: application/json' -d '{"username":"admin","password":"@ADMIN_PW@"}'
+HTTP/1.1 200 OK
+Set-Cookie: sid=***; Path=/; Expires=Wed, 16 Dec 2026 13:01:05 GMT; HttpOnly; SameSite=Lax
+{"username":"admin","role":"admin"}
+CHECK: 200 and role admin -> PASS
+
+# Admin creates a poll
+$ curl.exe -s -i -X POST http://localhost:8090/api/admin/polls -b/-c cookies-admin -H 'Content-Type: application/json' -d '{"question":"Which container tool do you prefer?","options":["Docker","Podman","Kubernetes"]}'
+HTTP/1.1 201 Created
+{"id":"6b221b11f00c13ffeb53b32c","question":"Which container tool do you prefer?","status":"open","createdAt":"2026-12-16T05:01:05.275Z","hasVoted":false,"showResults":true,"options":[{"text":"Docker","votes":0,"percent":0},{"text":"Podman","votes":0,"percent":0},{"text":"Kubernetes","votes":0,"percent":0}],"total":0}
+CHECK: 201 created -> PASS
+
+# Admin creates a second poll (will be closed)
+$ curl.exe -s -i -X POST http://localhost:8090/api/admin/polls -b/-c cookies-admin -H 'Content-Type: application/json' -d '{"question":"Is Nginx a reverse proxy?","options":["Yes","No"]}'
+HTTP/1.1 201 Created
+{"id":"6b221b11f00c13ffeb53b32d","question":"Is Nginx a reverse proxy?","status":"open","createdAt":"2026-12-16T05:01:05.355Z","hasVoted":false,"showResults":true,"options":[{"text":"Yes","votes":0,"percent":0},{"text":"No","votes":0,"percent":0}],"total":0}
+
+# Admin creates a poll with text that looks like HTML
+$ curl.exe -s -i -X POST http://localhost:8090/api/admin/polls -b/-c cookies-admin -H 'Content-Type: application/json' -d '{"question":"<img src=x onerror=alert(1)>","options":["<b>bold</b>","B"]}'
+HTTP/1.1 201 Created
+{"id":"6b221b11f00c13ffeb53b32e","question":"<img src=x onerror=alert(1)>","status":"open","createdAt":"2026-12-16T05:01:05.417Z","hasVoted":false,"showResults":true,"options":[{"text":"<b>bold</b>","votes":0,"percent":0},{"text":"B","votes":0,"percent":0}],"total":0}
+
+# Admin: invalid poll (1 option)
+$ curl.exe -s -i -X POST http://localhost:8090/api/admin/polls -b/-c cookies-admin -H 'Content-Type: application/json' -d '{"question":"Q","options":["A"]}'
+HTTP/1.1 400 Bad Request
+{"error":"A poll needs 2 to 5 options."}
+CHECK: 400 -> PASS
+
+# Alice logs in
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/login -b/-c cookies-alice -H 'Content-Type: application/json' -d '{"username":"alice_test","password":"TestPass123"}'
+HTTP/1.1 200 OK
+Set-Cookie: sid=***; Path=/; Expires=Wed, 16 Dec 2026 13:01:05 GMT; HttpOnly; SameSite=Lax
+{"username":"alice_test","role":"voter"}
+CHECK: 200 and role voter -> PASS
+
+# Alice lists polls: counts must be hidden before voting
+$ curl.exe -s -i -X GET http://localhost:8090/api/polls -b/-c cookies-alice
+HTTP/1.1 200 OK
+[{"id":"6b221b11f00c13ffeb53b32e","question":"<img src=x onerror=alert(1)>","status":"open","createdAt":"2026-12-16T05:01:05.417Z","hasVoted":false,"showResults":false,"options":[{"text":"<b>bold</b>"},{"text":"B"}]},{"id":"6b221b11f00c13ffeb53b32d","question":"Is Nginx a reverse proxy?","status":"open","createdAt":"2026-12-16T05:01:05.355Z","hasVoted":false,"showResults":false,"options":[{"text":"Yes"},{"text":"No"}]},{"id":"6b221b11f00c13ffeb53b32c","question":"Which container tool do you prefer?","status":"open","createdAt":"2026-12-16T05:01:05.275Z","hasVoted":false,"showResults":false,"options":[{"text":"Docker"},{"text":"Podman"},{"text":"Kubernetes"}]}]
+CHECK: no counts or total for an open poll she has not voted in -> PASS
+
+# Alice votes for option 0 (Docker)
+$ curl.exe -s -i -X POST http://localhost:8090/api/polls/6b221b11f00c13ffeb53b32c/vote -b/-c cookies-alice -H 'Content-Type: application/json' -d '{"option":0}'
+HTTP/1.1 200 OK
+{"id":"6b221b11f00c13ffeb53b32c","question":"Which container tool do you prefer?","status":"open","createdAt":"2026-12-16T05:01:05.275Z","hasVoted":true,"showResults":true,"options":[{"text":"Docker","votes":1,"percent":100},{"text":"Podman","votes":0,"percent":0},{"text":"Kubernetes","votes":0,"percent":0}],"total":1}
+CHECK: 200 and results now shown -> PASS
+
+# Alice votes AGAIN (must be rejected)
+$ curl.exe -s -i -X POST http://localhost:8090/api/polls/6b221b11f00c13ffeb53b32c/vote -b/-c cookies-alice -H 'Content-Type: application/json' -d '{"option":1}'
+HTTP/1.1 409 Conflict
+{"error":"You have already voted in this poll."}
+CHECK: 409 already voted -> PASS
+
+# Bob votes for option 0
+$ curl.exe -s -i -X POST http://localhost:8090/api/polls/6b221b11f00c13ffeb53b32c/vote -b/-c cookies-bob -H 'Content-Type: application/json' -d '{"option":0}'
+HTTP/1.1 200 OK
+{"id":"6b221b11f00c13ffeb53b32c","question":"Which container tool do you prefer?","status":"open","createdAt":"2026-12-16T05:01:05.275Z","hasVoted":true,"showResults":true,"options":[{"text":"Docker","votes":2,"percent":100},{"text":"Podman","votes":0,"percent":0},{"text":"Kubernetes","votes":0,"percent":0}],"total":2}
+CHECK: 200 -> PASS
+
+# Bob lists polls (counts now visible)
+$ curl.exe -s -i -X GET http://localhost:8090/api/polls -b/-c cookies-bob
+HTTP/1.1 200 OK
+[{"id":"6b221b11f00c13ffeb53b32e","question":"<img src=x onerror=alert(1)>","status":"open","createdAt":"2026-12-16T05:01:05.417Z","hasVoted":false,"showResults":false,"options":[{"text":"<b>bold</b>"},{"text":"B"}]},{"id":"6b221b11f00c13ffeb53b32d","question":"Is Nginx a reverse proxy?","status":"open","createdAt":"2026-12-16T05:01:05.355Z","hasVoted":false,"showResults":false,"options":[{"text":"Yes"},{"text":"No"}]},{"id":"6b221b11f00c13ffeb53b32c","question":"Which container tool do you prefer?","status":"open","createdAt":"2026-12-16T05:01:05.275Z","hasVoted":true,"showResults":true,"options":[{"text":"Docker","votes":2,"percent":100},{"text":"Podman","votes":0,"percent":0},{"text":"Kubernetes","votes":0,"percent":0}],"total":2}]
+CHECK: Docker has 2 votes (100%) -> PASS
+
+# Admin creates a poll for the parallel test
+$ curl.exe -s -i -X POST http://localhost:8090/api/admin/polls -b/-c cookies-admin -H 'Content-Type: application/json' -d '{"question":"Parallel vote test","options":["X","Y"]}'
+HTTP/1.1 201 Created
+{"id":"6b221b12f00c13ffeb53b32f","question":"Parallel vote test","status":"open","createdAt":"2026-12-16T05:01:06.276Z","hasVoted":false,"showResults":true,"options":[{"text":"X","votes":0,"percent":0},{"text":"Y","votes":0,"percent":0}],"total":0}
+
+# Mallory logs in
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/login -b/-c cookies-mallory -H 'Content-Type: application/json' -d '{"username":"mallory_test","password":"TestPass123"}'
+HTTP/1.1 200 OK
+Set-Cookie: sid=***; Path=/; Expires=Wed, 16 Dec 2026 13:01:06 GMT; HttpOnly; SameSite=Lax
+{"username":"mallory_test","role":"voter"}
+
+# 30 votes from the SAME user sent at the same time (30 curl.exe processes)
+$ 1..30 | Start-Process curl.exe -b cookies-mallory -X POST http://localhost:8090/api/polls/6b221b12f00c13ffeb53b32f/vote -d '{"option":1}'
+
+# Admin reads the result
+$ curl.exe -s -i -X GET http://localhost:8090/api/polls -b/-c cookies-admin
+HTTP/1.1 200 OK
+[{"id":"6b221b12f00c13ffeb53b32f","question":"Parallel vote test","status":"open","createdAt":"2026-12-16T05:01:06.276Z","hasVoted":false,"showResults":true,"options":[{"text":"X","votes":0,"percent":0},{"text":"Y","votes":1,"percent":100}],"total":1},{"id":"6b221b11f00c13ffeb53b32e","question":"<img src=x onerror=alert(1)>","status":"open","createdAt":"2026-12-16T05:01:05.417Z","hasVoted":false,"showResults":true,"options":[{"text":"<b>bold</b>","votes":0,"percent":0},{"text":"B","votes":0,"percent":0}],"total":0},{"id":"6b221b11f00c13ffeb53b32d","question":"Is Nginx a reverse proxy?","status":"open","createdAt":"2026-12-16T05:01:05.355Z","hasVoted":false,"showResults":true,"options":[{"text":"Yes","votes":0,"percent":0},{"text":"No","votes":0,"percent":0}],"total":0},{"id":"6b221b11f00c13ffeb53b32c","question":"Which container tool do you prefer?","status":"open","createdAt":"2026-12-16T05:01:05.275Z","hasVoted":false,"showResults":true,"options":[{"text":"Docker","votes":2,"percent":100},{"text":"Podman","votes":0,"percent":0},{"text":"Kubernetes","votes":0,"percent":0}],"total":2}]
+CHECK: total votes is exactly 1 (not 30) -> PASS
+
+=== A voter (alice) tries every admin action ===
+
+# Voter: create poll
+$ curl.exe -s -i -X POST http://localhost:8090/api/admin/polls -b/-c cookies-alice -H 'Content-Type: application/json' -d '{"question":"Hack","options":["a","b"]}'
+HTTP/1.1 403 Forbidden
+{"error":"Not allowed."}
+CHECK: 403 -> PASS
+
+# Voter: close poll
+$ curl.exe -s -i -X POST http://localhost:8090/api/admin/polls/6b221b11f00c13ffeb53b32c/close -b/-c cookies-alice -H 'Content-Type: application/json' -d '{}'
+HTTP/1.1 403 Forbidden
+{"error":"Not allowed."}
+CHECK: 403 -> PASS
+
+# Voter: delete poll
+$ curl.exe -s -i -X DELETE http://localhost:8090/api/admin/polls/6b221b11f00c13ffeb53b32c -b/-c cookies-alice
+HTTP/1.1 403 Forbidden
+{"error":"Not allowed."}
+CHECK: 403 -> PASS
+
+# Voter: statistics
+$ curl.exe -s -i -X GET http://localhost:8090/api/admin/stats -b/-c cookies-alice
+HTTP/1.1 403 Forbidden
+{"error":"Not allowed."}
+CHECK: 403 -> PASS
+
+# Voter: open the admin page (redirected away)
+$ curl.exe -s -i -X GET http://localhost:8090/admin -b/-c cookies-alice
+HTTP/1.1 302 Found
+Location: /voter
+Found. Redirecting to /voter
+CHECK: 302 redirect -> PASS
+
+# Poll still exists after the attempts
+$ curl.exe -s -i -X GET http://localhost:8090/api/polls -b/-c cookies-alice
+HTTP/1.1 200 OK
+[{"id":"6b221b12f00c13ffeb53b32f","question":"Parallel vote test","status":"open","createdAt":"2026-12-16T05:01:06.276Z","hasVoted":false,"showResults":false,"options":[{"text":"X"},{"text":"Y"}]},{"id":"6b221b11f00c13ffeb53b32e","question":"<img src=x onerror=alert(1)>","status":"open","createdAt":"2026-12-16T05:01:05.417Z","hasVoted":false,"showResults":false,"options":[{"text":"<b>bold</b>"},{"text":"B"}]},{"id":"6b221b11f00c13ffeb53b32d","question":"Is Nginx a reverse proxy?","status":"open","createdAt":"2026-12-16T05:01:05.355Z","hasVoted":false,"showResults":false,"options":[{"text":"Yes"},{"text":"No"}]},{"id":"6b221b11f00c13ffeb53b32c","question":"Which container tool do you prefer?","status":"open","createdAt":"2026-12-16T05:01:05.275Z","hasVoted":true,"showResults":true,"options":[{"text":"Docker","votes":2,"percent":100},{"text":"Podman","votes":0,"percent":0},{"text":"Kubernetes","votes":0,"percent":0}],"total":2}]
+CHECK: poll still listed -> PASS
+
+# Admin tries to vote (admins do not vote)
+$ curl.exe -s -i -X POST http://localhost:8090/api/polls/6b221b11f00c13ffeb53b32c/vote -b/-c cookies-admin -H 'Content-Type: application/json' -d '{"option":0}'
+HTTP/1.1 403 Forbidden
+{"error":"Not allowed."}
+CHECK: 403 -> PASS
+
+# Admin closes the second poll
+$ curl.exe -s -i -X POST http://localhost:8090/api/admin/polls/6b221b11f00c13ffeb53b32d/close -b/-c cookies-admin -H 'Content-Type: application/json' -d '{}'
+HTTP/1.1 200 OK
+{"id":"6b221b11f00c13ffeb53b32d","question":"Is Nginx a reverse proxy?","status":"closed","createdAt":"2026-12-16T05:01:05.355Z","hasVoted":false,"showResults":true,"options":[{"text":"Yes","votes":0,"percent":0},{"text":"No","votes":0,"percent":0}],"total":0}
+CHECK: 200 and closed -> PASS
+
+# Admin closes it again
+$ curl.exe -s -i -X POST http://localhost:8090/api/admin/polls/6b221b11f00c13ffeb53b32d/close -b/-c cookies-admin -H 'Content-Type: application/json' -d '{}'
+HTTP/1.1 409 Conflict
+{"error":"Poll is already closed."}
+CHECK: 409 -> PASS
+
+# Bob votes in the closed poll
+$ curl.exe -s -i -X POST http://localhost:8090/api/polls/6b221b11f00c13ffeb53b32d/vote -b/-c cookies-bob -H 'Content-Type: application/json' -d '{"option":0}'
+HTTP/1.1 409 Conflict
+{"error":"This poll is closed."}
+CHECK: 409 closed -> PASS
+
+# Bob lists polls (closed poll shows results without voting)
+$ curl.exe -s -i -X GET http://localhost:8090/api/polls -b/-c cookies-bob
+HTTP/1.1 200 OK
+[{"id":"6b221b12f00c13ffeb53b32f","question":"Parallel vote test","status":"open","createdAt":"2026-12-16T05:01:06.276Z","hasVoted":false,"showResults":false,"options":[{"text":"X"},{"text":"Y"}]},{"id":"6b221b11f00c13ffeb53b32e","question":"<img src=x onerror=alert(1)>","status":"open","createdAt":"2026-12-16T05:01:05.417Z","hasVoted":false,"showResults":false,"options":[{"text":"<b>bold</b>"},{"text":"B"}]},{"id":"6b221b11f00c13ffeb53b32d","question":"Is Nginx a reverse proxy?","status":"closed","createdAt":"2026-12-16T05:01:05.355Z","hasVoted":false,"showResults":true,"options":[{"text":"Yes","votes":0,"percent":0},{"text":"No","votes":0,"percent":0}],"total":0},{"id":"6b221b11f00c13ffeb53b32c","question":"Which container tool do you prefer?","status":"open","createdAt":"2026-12-16T05:01:05.275Z","hasVoted":true,"showResults":true,"options":[{"text":"Docker","votes":2,"percent":100},{"text":"Podman","votes":0,"percent":0},{"text":"Kubernetes","votes":0,"percent":0}],"total":2}]
+CHECK: closed poll shows results -> PASS
+
+# Admin statistics
+$ curl.exe -s -i -X GET http://localhost:8090/api/admin/stats -b/-c cookies-admin
+HTTP/1.1 200 OK
+{"polls":4,"openPolls":3,"closedPolls":1,"voters":3,"votes":3}
+CHECK: stats returned -> PASS
+
+# Vote with a bad poll id
+$ curl.exe -s -i -X POST http://localhost:8090/api/polls/not-an-id/vote -b/-c cookies-bob -H 'Content-Type: application/json' -d '{"option":0}'
+HTTP/1.1 400 Bad Request
+{"error":"Invalid poll id."}
+CHECK: 400 -> PASS
+
+# Vote with an injection-style id
+$ curl.exe -s -i -X POST http://localhost:8090/api/polls/%7B%22%24ne%22%3A1%7D/vote -b/-c cookies-bob -H 'Content-Type: application/json' -d '{"option":0}'
+HTTP/1.1 400 Bad Request
+{"error":"Invalid poll id."}
+CHECK: 400 -> PASS
+
+# Vote with option out of range
+$ curl.exe -s -i -X POST http://localhost:8090/api/polls/6b221b11f00c13ffeb53b32c/vote -b/-c cookies-bob -H 'Content-Type: application/json' -d '{"option":9}'
+HTTP/1.1 400 Bad Request
+{"error":"Invalid option."}
+CHECK: 400 -> PASS
+
+# Login with an object instead of text (NoSQL injection attempt)
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/login -H 'Content-Type: application/json' -d '{"username":{"$ne":""},"password":{"$ne":""}}'
+HTTP/1.1 401 Unauthorized
+{"error":"Wrong username or password."}
+CHECK: rejected (401) -> PASS
+
+# Write request from another website (Origin header)
+$ curl.exe -s -i -X POST http://localhost:8090/api/polls/6b221b11f00c13ffeb53b32c/vote -b/-c cookies-bob -H 'Origin: http://evil.example' -H 'Content-Type: application/json' -d '{"option":0}'
+HTTP/1.1 403 Forbidden
+{"error":"Bad origin."}
+CHECK: 403 bad origin -> PASS
+
+=== 5 wrong passwords for lock_test, then the 6th attempt ===
+
+# Register lock_test
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/register -b/-c cookies-locker -H 'Content-Type: application/json' -d '{"username":"lock_test","password":"TestPass123"}'
+HTTP/1.1 201 Created
+Set-Cookie: sid=***; Path=/; Expires=Wed, 16 Dec 2026 13:01:09 GMT; HttpOnly; SameSite=Lax
+{"username":"lock_test","role":"voter"}
+
+# Wrong password, attempt 1
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/login -H 'Content-Type: application/json' -d '{"username":"lock_test","password":"wrong-password"}'
+HTTP/1.1 401 Unauthorized
+{"error":"Wrong username or password."}
+CHECK: 401 -> PASS
+
+# Wrong password, attempt 2
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/login -H 'Content-Type: application/json' -d '{"username":"lock_test","password":"wrong-password"}'
+HTTP/1.1 401 Unauthorized
+{"error":"Wrong username or password."}
+CHECK: 401 -> PASS
+
+# Wrong password, attempt 3
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/login -H 'Content-Type: application/json' -d '{"username":"lock_test","password":"wrong-password"}'
+HTTP/1.1 401 Unauthorized
+{"error":"Wrong username or password."}
+CHECK: 401 -> PASS
+
+# Wrong password, attempt 4
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/login -H 'Content-Type: application/json' -d '{"username":"lock_test","password":"wrong-password"}'
+HTTP/1.1 401 Unauthorized
+{"error":"Wrong username or password."}
+CHECK: 401 -> PASS
+
+# Wrong password, attempt 5
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/login -H 'Content-Type: application/json' -d '{"username":"lock_test","password":"wrong-password"}'
+HTTP/1.1 401 Unauthorized
+{"error":"Wrong username or password."}
+CHECK: 401 -> PASS
+
+# 6th attempt with the CORRECT password is still blocked
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/login -H 'Content-Type: application/json' -d '{"username":"lock_test","password":"TestPass123"}'
+HTTP/1.1 429 Too Many Requests
+{"error":"Too many failed attempts. Try again in 15 minutes."}
+CHECK: 429 too many attempts -> PASS
+
+# Admin logs in again to show the cookie flags
+$ curl.exe -s -i -X POST http://localhost:8090/api/auth/login -H 'Content-Type: application/json' -d '{"username":"admin","password":"@ADMIN_PW@"}'
+HTTP/1.1 200 OK
+Set-Cookie: sid=***; Path=/; Expires=Wed, 16 Dec 2026 13:01:10 GMT; HttpOnly; SameSite=Lax
+{"username":"admin","role":"admin"}
+CHECK: Set-Cookie has HttpOnly and SameSite=Lax -> PASS
+
+Failed checks: 0
