@@ -1,0 +1,10 @@
+﻿
+=== BEFORE redeploy (v1.0)  (2026-12-16T12:30:03) ===
+/polling-app-mongo-1  id=9943b42aa9212837847fe087a803e429861cbe64a22a007fb697cac2b0e31ad9  started=2026-12-16T06:50:18.6389384Z
+/polling-app-app-1  id=59e0a657e02503f1d02d5d567b53795fcf23dfa58f45d6aa609f531709ad3b3c  started=2026-12-16T06:56:19.9742719Z
+/polling-app-nginx-1  id=a5cfdc925c89fdc5cb002c402f2cbdfc6fc5b20e49b069d6b8ae613f3a53598e  started=2026-12-16T06:50:30.5177042Z
+
+=== AFTER redeploy (v2.0)  (2026-12-16T12:30:19) ===
+/polling-app-mongo-1  id=9943b42aa9212837847fe087a803e429861cbe64a22a007fb697cac2b0e31ad9  started=2026-12-16T06:50:18.6389384Z
+/polling-app-app-1  id=615f728a96a6eeb46fc12617bf7b152eabe8ae5721bd1a06353682ef0a6c6e4c  started=2026-12-16T07:00:07.9941991Z
+/polling-app-nginx-1  id=a5cfdc925c89fdc5cb002c402f2cbdfc6fc5b20e49b069d6b8ae613f3a53598e  started=2026-12-16T06:50:30.5177042Z

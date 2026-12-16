@@ -1,0 +1,4 @@
+﻿BEFORE  polls=8 users=11 sessions=16
+DELETED polls=8 users=4 sessions=4
+AFTER   polls=0 users=7 sessions=12
+users left: admin, handofgod, demo_admin, rahul, neha, lockdemo, priya
