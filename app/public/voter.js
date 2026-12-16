@@ -1,91 +1,95 @@
-// Voter page: list polls, vote once, see results after voting or when closed.
+// Voter page: grid of poll cards. Vote once; results show after voting or when the poll is closed.
 let allPolls = [];
 let tab = "open";
 const pollsBox = document.getElementById("polls");
-const message = document.getElementById("message");
 
 function renderPoll(poll) {
-  const card = el("article", { class: "card" });
-  card.appendChild(el("div", { class: "poll-head" },
-    el("h3", { text: poll.question }),
-    el("span", { class: "pill " + poll.status, text: poll.status === "open" ? "OPEN" : "CLOSED" })));
+  const card = el("article", { class: "card poll-card" });
+  card.appendChild(el("div", { class: "poll-head" }, el("h3", { text: poll.question }), pill(poll.status)));
 
   if (poll.status === "open" && !poll.hasVoted) {
-    // Voting form: results stay hidden until the vote is saved.
+    // Voting form: the whole option row is clickable; Submit stays disabled until a choice is made.
     const form = el("form", {});
+    const group = el("fieldset", { class: "options" }, el("legend", { class: "sr-only", text: poll.question }));
+    const submitBtn = el("button", { type: "submit", class: "btn btn-primary", text: "Submit vote", disabled: "" });
     poll.options.forEach((opt, index) => {
-      const radio = el("input", { type: "radio", name: "option-" + poll.id, value: String(index) });
-      form.appendChild(el("label", { class: "choice" }, radio, document.createTextNode(opt.text)));
+      const input = el("input", { type: "radio", name: "option-" + poll.id, value: String(index) });
+      const row = el("label", { class: "option" }, input, el("span", { class: "radio" }), el("span", { class: "text", text: opt.text }));
+      input.addEventListener("change", () => {
+        group.querySelectorAll(".option").forEach((o) => o.classList.remove("selected"));
+        row.classList.add("selected");
+        submitBtn.disabled = false;
+      });
+      group.appendChild(row);
     });
-    const button = el("button", { type: "submit", text: "Submit vote" });
-    form.appendChild(el("div", { class: "row" }, button));
-    form.appendChild(el("p", { class: "note", text: "Results are shown after you vote." }));
+    form.className = "poll-card";
+    form.style.flex = "1";
+    form.append(group, el("div", { class: "poll-foot" }, el("span", { class: "total", text: "Results are shown after you vote." }), submitBtn));
+    card.appendChild(form);
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const chosen = form.querySelector("input:checked");
-      if (!chosen) return banner(message, "error", "Choose an option first.");
-      button.disabled = true;
-      button.textContent = "Saving...";
+      if (!chosen) return;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Saving...";
       try {
         const updated = await api("/api/polls/" + poll.id + "/vote", "POST", { option: Number(chosen.value) });
         allPolls = allPolls.map((p) => (p.id === updated.id ? updated : p));
-        banner(message, "success", "Your vote was saved.");
+        toast("success", "Your vote was saved.");
+        render();
       } catch (err) {
-        banner(message, "error", err.message);
-        await loadPolls(true);
-        return;
+        toast("error", err.message);
+        loadPolls();
       }
-      render();
     });
-    card.appendChild(form);
   } else {
-    poll.options.forEach((opt) => card.appendChild(resultRow(opt)));
-    const text = poll.status === "closed"
-      ? (poll.hasVoted ? "Closed. You voted." : "Closed. You did not vote.") + " Total votes: " + poll.total
-      : "You voted. Total votes: " + poll.total;
-    card.appendChild(el("p", { class: "meta", text }));
+    card.appendChild(renderResults(poll));
+    const status = poll.hasVoted
+      ? el("span", { class: "badge-voted" }, icon("check"), document.createTextNode("You voted"))
+      : el("span", { class: "total", text: poll.status === "closed" ? "You did not vote" : "" });
+    card.appendChild(el("div", { class: "poll-foot" }, totalLabel(poll.total), status));
   }
   return card;
 }
 
 function render() {
-  const shown = allPolls.filter((p) => p.status === tab);
-  document.getElementById("tab-open").textContent = "Open polls (" + allPolls.filter((p) => p.status === "open").length + ")";
-  document.getElementById("tab-closed").textContent = "Closed polls (" + allPolls.filter((p) => p.status === "closed").length + ")";
+  const open = allPolls.filter((p) => p.status === "open");
+  const closed = allPolls.filter((p) => p.status === "closed");
+  document.getElementById("count-open").textContent = " " + open.length;
+  document.getElementById("count-closed").textContent = " " + closed.length;
+  const shown = tab === "open" ? open : closed;
   if (shown.length === 0) {
-    return emptyState(pollsBox, tab === "open" ? "No open polls right now. Please check again later." : "No closed polls yet.");
+    pollsBox.replaceChildren(el("div", { style: "grid-column: 1 / -1" },
+      emptyState("inbox", tab === "open" ? "No open polls right now" : "No closed polls yet",
+        tab === "open" ? "New polls from the admin will show up here. Check again soon." : "Closed polls and their final results will appear here.")));
+    return;
   }
   pollsBox.replaceChildren(...shown.map(renderPoll));
 }
 
-async function loadPolls(keepMessage) {
-  if (!keepMessage) banner(message, "", "");
+async function loadPolls() {
   try {
     allPolls = await api("/api/polls");
     render();
   } catch (err) {
-    pollsBox.replaceChildren();
-    banner(message, "error", "Could not load polls: " + err.message);
+    const retry = el("button", { type: "button", class: "btn btn-secondary", text: "Try again", onclick: () => { pollsBox.replaceChildren(...skeletonCards(3)); loadPolls(); } });
+    pollsBox.replaceChildren(el("div", { style: "grid-column: 1 / -1" }, emptyState("alert", "Could not load polls", err.message, retry)));
   }
 }
 
 function setTab(name) {
   tab = name;
-  document.getElementById("tab-open").classList.toggle("active", name === "open");
-  document.getElementById("tab-closed").classList.toggle("active", name === "closed");
-  banner(message, "", "");
+  document.getElementById("tab-open").setAttribute("aria-pressed", String(name === "open"));
+  document.getElementById("tab-closed").setAttribute("aria-pressed", String(name === "closed"));
   render();
 }
-
 document.getElementById("tab-open").addEventListener("click", () => setTab("open"));
 document.getElementById("tab-closed").addEventListener("click", () => setTab("closed"));
-document.getElementById("logout").addEventListener("click", logout);
 
 (async function start() {
-  loadingState(pollsBox, "Loading polls...");
+  pollsBox.replaceChildren(...skeletonCards(3));
   try {
-    const me = await api("/api/me");
-    document.getElementById("who").textContent = "Hi, " + me.username + " (Voter)";
+    buildUserMenu(await api("/api/me"));
   } catch (e) { return; }
   loadPolls();
 })();

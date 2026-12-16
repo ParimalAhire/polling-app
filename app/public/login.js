@@ -4,17 +4,29 @@ const form = document.getElementById("auth-form");
 const message = document.getElementById("message");
 const submit = document.getElementById("submit");
 
+// decorative feature icons
+document.getElementById("f1").appendChild(icon("vote"));
+document.getElementById("f2").appendChild(icon("chart"));
+document.getElementById("f3").appendChild(icon("lock"));
+
+function showError(text) {
+  message.replaceChildren();
+  if (text) message.appendChild(el("div", { class: "banner-error", text }));
+}
+
 function setMode(newMode) {
   mode = newMode;
   const isLogin = mode === "login";
-  document.getElementById("tab-login").classList.toggle("active", isLogin);
-  document.getElementById("tab-register").classList.toggle("active", !isLogin);
+  document.getElementById("tab-login").setAttribute("aria-pressed", String(isLogin));
+  document.getElementById("tab-register").setAttribute("aria-pressed", String(!isLogin));
+  document.getElementById("auth-title").textContent = isLogin ? "Welcome back" : "Create your account";
+  document.getElementById("auth-sub").textContent = isLogin ? "Log in to see and vote in polls." : "Register to vote in polls.";
   submit.textContent = isLogin ? "Log in" : "Create account";
   document.getElementById("username-hint").hidden = isLogin;
   document.getElementById("password-hint").hidden = isLogin;
   document.getElementById("register-note").hidden = isLogin;
   document.getElementById("password").autocomplete = isLogin ? "current-password" : "new-password";
-  banner(message, "", "");
+  showError("");
 }
 
 document.getElementById("tab-login").addEventListener("click", () => setMode("login"));
@@ -25,7 +37,7 @@ form.addEventListener("submit", async (event) => {
   const username = document.getElementById("username").value;
   const password = document.getElementById("password").value;
   if (!username.trim() || !password) {
-    banner(message, "error", "Please enter a username and a password.");
+    showError("Please enter a username and a password.");
     return;
   }
   submit.disabled = true;
@@ -35,7 +47,7 @@ form.addEventListener("submit", async (event) => {
     const user = await api("/api/auth/" + (mode === "login" ? "login" : "register"), "POST", { username, password });
     location.href = user.role === "admin" ? "/admin" : "/voter";
   } catch (err) {
-    banner(message, "error", err.message);
+    showError(err.message);
     submit.disabled = false;
     submit.textContent = label;
   }

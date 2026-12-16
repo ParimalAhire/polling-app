@@ -3,25 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Polling App - Vote</title>
+  <title>PollPad - Polls</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <h1>Polling App</h1>
-    <div class="who"><span id="who"></span><button type="button" class="link" id="logout">Log out</button></div>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/voter"><img src="/logo.svg" alt="" width="32" height="32"><span>PollPad</span></a>
+      <div class="user-menu" id="user-menu"></div>
+    </div>
   </header>
 
-  <main class="container">
-    <div class="tabs" role="tablist">
-      <button type="button" class="tab active" id="tab-open" role="tab">Open polls</button>
-      <button type="button" class="tab" id="tab-closed" role="tab">Closed polls</button>
+  <main id="main">
+    <div class="container">
+      <div class="page-head">
+        <div>
+          <h1>Polls</h1>
+          <p>Choose an option and submit. Results appear after you vote.</p>
+        </div>
+        <div class="segmented" role="group" aria-label="Filter polls">
+          <button type="button" id="tab-open" aria-pressed="true">Open<span class="count" id="count-open"></span></button>
+          <button type="button" id="tab-closed" aria-pressed="false">Closed<span class="count" id="count-closed"></span></button>
+        </div>
+      </div>
+      <div id="polls" class="poll-grid" aria-live="polite"></div>
     </div>
-    <div id="message"></div>
-    <div id="polls" aria-live="polite"></div>
   </main>
 
-  <footer class="footer" id="footer"></footer>
+  <footer class="site-footer"><span id="footer"></span></footer>
   <script src="/common.js"></script>
   <script src="/voter.js"></script>
 </body>

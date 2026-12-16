@@ -3,39 +3,62 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Polling App - Admin</title>
+  <title>PollPad - Admin</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <h1>Polling App - Admin</h1>
-    <div class="who"><span id="who"></span><button type="button" class="link" id="logout">Log out</button></div>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/admin"><img src="/logo.svg" alt="" width="32" height="32"><span>PollPad</span><span class="tag">Admin</span></a>
+      <div class="user-menu" id="user-menu"></div>
+    </div>
   </header>
 
-  <main class="container">
-    <section class="stats" id="stats" aria-label="Totals"></section>
-
-    <section class="card">
-      <h2>Create a poll</h2>
-      <form id="poll-form" novalidate>
-        <label for="question">Question</label>
-        <input type="text" id="question" maxlength="200" placeholder="What should we have for lunch?">
-        <label>Options (2 to 5)</label>
-        <div id="options"></div>
-        <div class="row">
-          <button type="button" class="secondary" id="add-option">+ Add option</button>
-          <button type="submit" id="create">Create poll</button>
+  <main id="main">
+    <div class="container">
+      <div class="page-head">
+        <div>
+          <h1>Dashboard</h1>
+          <p>Create polls, close them when you are done and watch the results.</p>
         </div>
-      </form>
-      <div id="form-message"></div>
-    </section>
+      </div>
 
-    <h2 class="section">All polls</h2>
-    <div id="message"></div>
-    <div id="polls" aria-live="polite"></div>
+      <section class="stats" id="stats" aria-label="Summary"></section>
+
+      <div class="admin-grid">
+        <section aria-labelledby="list-title">
+          <div class="list-head">
+            <h2 id="list-title">Polls</h2>
+            <div class="segmented" role="group" aria-label="Filter polls">
+              <button type="button" data-filter="all" aria-pressed="true">All<span class="count" id="count-all"></span></button>
+              <button type="button" data-filter="open" aria-pressed="false">Open<span class="count" id="count-open"></span></button>
+              <button type="button" data-filter="closed" aria-pressed="false">Closed<span class="count" id="count-closed"></span></button>
+            </div>
+          </div>
+          <div id="polls" class="stack" aria-live="polite"></div>
+        </section>
+
+        <aside class="card panel" aria-labelledby="create-title">
+          <h2 id="create-title">Create a poll</h2>
+          <p class="hint" style="margin-top:0">A question and 2 to 5 options.</p>
+          <form id="poll-form" novalidate>
+            <label class="field-label" for="question">Question</label>
+            <input class="input" type="text" id="question" maxlength="200" placeholder="What should we have for lunch?">
+            <span class="field-label" id="options-label">Options</span>
+            <div id="options" role="group" aria-labelledby="options-label"></div>
+            <div class="actions" style="margin-top:12px">
+              <button type="button" class="btn btn-secondary btn-sm" id="add-option"></button>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" id="create" style="margin-top:20px">Create poll</button>
+          </form>
+        </aside>
+      </div>
+    </div>
   </main>
 
-  <footer class="footer" id="footer"></footer>
+  <footer class="site-footer"><span id="footer"></span></footer>
   <script src="/common.js"></script>
   <script src="/admin.js"></script>
 </body>

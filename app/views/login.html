@@ -3,36 +3,74 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Polling App - Log in</title>
+  <meta name="description" content="PollPad: quick polls for your team, one vote per person.">
+  <title>PollPad - Log in</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header class="topbar"><h1>Polling App</h1></header>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/"><img src="/logo.svg" alt="" width="32" height="32"><span>PollPad</span></a>
+    </div>
+  </header>
 
-  <main class="container">
-    <section class="card auth-card">
-      <div class="tabs" role="tablist">
-        <button type="button" class="tab active" id="tab-login" role="tab">Log in</button>
-        <button type="button" class="tab" id="tab-register" role="tab">Register</button>
-      </div>
+  <main id="main">
+    <div class="container auth-grid">
+      <section class="intro" aria-labelledby="intro-title">
+        <span class="eyebrow">Quick team polls</span>
+        <h1 id="intro-title">Ask a question. Get a clear answer.</h1>
+        <p class="lead">PollPad lets an admin publish a poll in seconds and lets every registered voter have one say, with results you can trust.</p>
+        <ul class="features">
+          <li>
+            <span class="stat-icon" id="f1"></span>
+            <div><strong>One vote per person</strong><span>Each account votes once per poll, checked on the server.</span></div>
+          </li>
+          <li>
+            <span class="stat-icon" id="f2"></span>
+            <div><strong>Results at a glance</strong><span>Clear bars, percentages and totals once you have voted.</span></div>
+          </li>
+          <li>
+            <span class="stat-icon" id="f3"></span>
+            <div><strong>Safe by design</strong><span>Hashed passwords and a limit on repeated failed logins.</span></div>
+          </li>
+        </ul>
+        <div class="card sample" aria-hidden="true">
+          <div class="poll-head"><h3>Best day for the team demo?</h3><span class="pill pill-open">OPEN</span></div>
+          <div class="results" style="margin-top:12px">
+            <div class="result"><div class="result-top"><span class="result-name">Monday</span><span class="result-num">3 votes &middot; 25%</span></div><div class="bar"><div style="width:25%"></div></div></div>
+            <div class="result leader"><div class="result-top"><span class="result-name">Wednesday</span><span class="result-num">7 votes &middot; 58%</span></div><div class="bar"><div style="width:58%"></div></div></div>
+            <div class="result"><div class="result-top"><span class="result-name">Friday</span><span class="result-num">2 votes &middot; 17%</span></div><div class="bar"><div style="width:17%"></div></div></div>
+          </div>
+        </div>
+      </section>
 
-      <form id="auth-form" novalidate>
-        <label for="username">Username</label>
-        <input type="text" id="username" autocomplete="username" maxlength="20" required>
-        <p class="hint" id="username-hint" hidden>3 to 20 characters: letters, digits or underscore.</p>
+      <section class="card auth-card" aria-labelledby="auth-title">
+        <h2 id="auth-title">Welcome back</h2>
+        <p class="sub" id="auth-sub">Log in to see and vote in polls.</p>
+        <div class="segmented" role="group" aria-label="Choose log in or register">
+          <button type="button" id="tab-login" aria-pressed="true">Log in</button>
+          <button type="button" id="tab-register" aria-pressed="false">Register</button>
+        </div>
+        <form id="auth-form" novalidate>
+          <label class="field-label" for="username" style="margin-top:0">Username</label>
+          <input class="input" type="text" id="username" autocomplete="username" maxlength="20" autocapitalize="none" spellcheck="false" required>
+          <p class="hint" id="username-hint" hidden>3 to 20 characters: letters, digits or underscore.</p>
 
-        <label for="password">Password</label>
-        <input type="password" id="password" autocomplete="current-password" maxlength="72" required>
-        <p class="hint" id="password-hint" hidden>At least 8 characters.</p>
+          <label class="field-label" for="password">Password</label>
+          <input class="input" type="password" id="password" autocomplete="current-password" maxlength="72" required>
+          <p class="hint" id="password-hint" hidden>At least 8 characters.</p>
 
-        <div id="message"></div>
-        <button type="submit" class="block" id="submit">Log in</button>
-      </form>
-      <p class="note" id="register-note" hidden>New accounts are voter accounts.</p>
-    </section>
+          <div id="message" role="alert"></div>
+          <button type="submit" class="btn btn-primary btn-block" id="submit" style="margin-top:20px">Log in</button>
+        </form>
+        <p class="hint" id="register-note" hidden style="margin-top:16px">New accounts are voter accounts.</p>
+      </section>
+    </div>
   </main>
 
-  <footer class="footer" id="footer"></footer>
+  <footer class="site-footer"><span id="footer"></span></footer>
   <script src="/common.js"></script>
   <script src="/login.js"></script>
 </body>
