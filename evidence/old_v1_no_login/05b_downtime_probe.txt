@@ -1,0 +1,21 @@
+﻿# Test 5b: how long is the app unavailable while it is re-created?
+# Same code (v2.0) re-created with --force-recreate; GET /health through Nginx is requested every ~0.1 s.
+
+$ docker compose up -d --build --no-deps --force-recreate app   (probe running in the background)
+ Container polling-app-app-1 Recreate 
+ Container polling-app-app-1 Recreated 
+ Container polling-app-app-1 Starting 
+ Container polling-app-app-1 Started 
+
+=== RESULT ===
+total requests: 250
+HTTP 200: 246 requests
+HTTP 502: 4 requests
+first non-200: 10:10:15.171 502
+last non-200:  10:10:15.725 502
+
+=== Non-200 lines (time code; 000 = no connection/timeout) ===
+10:10:15.171 502
+10:10:15.379 502
+10:10:15.536 502
+10:10:15.725 502

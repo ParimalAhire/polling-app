@@ -1,0 +1,44 @@
+﻿# Test 6: data survives 'docker compose down' then 'docker compose up -d' (no -v)
+
+=== BEFORE ===
+
+$ curl.exe -s http://localhost:8081/api/polls
+[{"id":"6b2215a02e24c2260a81431b","question":"<img src=x onerror=alert(1)>","total":0,"options":[{"text":"<b>bold</b>","votes":0,"percent":0},{"text":"B","votes":0,"percent":0}]},{"id":"6b22159f2e24c2260a81431a","question":"Which container tool do you prefer?","total":54,"options":[{"text":"Docker","votes":3,"percent":6},{"text":"Podman","votes":50,"percent":93},{"text":"Kubernetes","votes":1,"percent":2}]}]
+
+$ docker volume ls --filter name=polling-app
+DRIVER    VOLUME NAME
+local     polling-app_mongo_data
+
+$ docker inspect polling-app-mongo-1 --format "{{range .Mounts}}{{.Type}} {{.Name}} -> {{.Destination}}{{end}}"
+volume 1b03d1b23b68dcf127dfe19c1437265c3cf2a72276d98d558cf82fc0a861eef2 -> /data/configdbvolume polling-app_mongo_data -> /data/db
+
+=== docker compose down (containers and networks removed, volume kept) ===
+
+$ docker compose down
+
+
+$ docker compose ps -a
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+
+$ docker volume ls --filter name=polling-app
+DRIVER    VOLUME NAME
+local     polling-app_mongo_data
+
+=== docker compose up -d ===
+
+$ docker compose up -d
+
+
+$ docker compose ps
+NAME                  IMAGE                COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+polling-app-app-1     polling-app:latest   "docker-entrypoint.s…"   app       34 seconds ago   Up 26 seconds (healthy)   3000/tcp
+polling-app-mongo-1   polling-mongo:1.0    "docker-entrypoint.s…"   mongo     34 seconds ago   Up 33 seconds (healthy)   27017/tcp
+polling-app-nginx-1   polling-nginx:1.0    "/docker-entrypoint.…"   nginx     34 seconds ago   Up 20 seconds (healthy)   0.0.0.0:8081->80/tcp, [::]:8081->80/tcp
+
+$ docker compose logs mongo --no-color | Select-String "init-app-user|Created database|Skipping|initdb" | Select-Object -First 3
+
+
+=== AFTER ===
+
+$ curl.exe -s http://localhost:8081/api/polls
+[{"id":"6b2215a02e24c2260a81431b","question":"<img src=x onerror=alert(1)>","total":0,"options":[{"text":"<b>bold</b>","votes":0,"percent":0},{"text":"B","votes":0,"percent":0}]},{"id":"6b22159f2e24c2260a81431a","question":"Which container tool do you prefer?","total":54,"options":[{"text":"Docker","votes":3,"percent":6},{"text":"Podman","votes":50,"percent":93},{"text":"Kubernetes","votes":1,"percent":2}]}]

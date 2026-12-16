@@ -1,0 +1,60 @@
+﻿# Extra checks: SIGTERM shutdown, MongoDB restart, limited DB user, non-root user
+
+$ docker compose exec -T app id
+uid=1000(node) gid=1000(node) groups=1000(node)
+
+$ (script sent on stdin) mongosh as the app user (password comes from the container environment, not shown)
+pollsdb> 
+pollsdb> app user, pollsdb.polls count: 2
+
+pollsdb> | app user on admin DB: DENIED (Unauthorized)
+
+pollsdb> | app user write to otherdb: DENIED (Unauthorized)
+
+pollsdb>
+
+=== Restart only the MongoDB container (volume keeps the data) ===
+
+$ docker restart polling-app-mongo-1
+polling-app-mongo-1
+
+$ docker compose ps
+NAME                  IMAGE                COMMAND                  SERVICE   CREATED              STATUS                        PORTS
+polling-app-app-1     polling-app:latest   "docker-entrypoint.s…"   app       About a minute ago   Up About a minute (healthy)   3000/tcp
+polling-app-mongo-1   polling-mongo:1.0    "docker-entrypoint.s…"   mongo     About a minute ago   Up 25 seconds (healthy)       27017/tcp
+polling-app-nginx-1   polling-nginx:1.0    "/docker-entrypoint.…"   nginx     About a minute ago   Up 59 seconds (healthy)       0.0.0.0:8081->80/tcp, [::]:8081->80/tcp
+
+$ curl.exe -s http://localhost:8081/health
+{"status":"ok","database":"connected","version":"v2.0"}
+
+$ (curl.exe -s http://localhost:8081/api/polls | ConvertFrom-Json | ForEach-Object { $_ } | Measure-Object).Count.ToString() + " polls still stored"
+2 polls still stored
+
+=== Stop the app container: expect clean shutdown on SIGTERM, exit code 0 ===
+
+$ docker stop polling-app-app-1
+polling-app-app-1
+
+$ docker inspect polling-app-app-1 --format "exit code: {{.State.ExitCode}}"
+exit code: 0
+
+$ docker logs polling-app-app-1 --tail 3
+Polling app v2.0 listening on port 3000
+SIGTERM received, shutting down
+Shutdown complete
+
+$ docker compose ps -a --format "table {{.Service}}\t{{.Status}}"
+SERVICE   STATUS
+app       Exited (0) Less than a second ago
+mongo     Up 26 seconds (healthy)
+nginx     Up About a minute (healthy)
+
+$ docker compose up -d
+
+
+$ docker compose ps --format "table {{.Service}}\t{{.Status}}"
+SERVICE   STATUS
+app       Up 20 seconds (healthy)
+mongo     Up 47 seconds (healthy)
+nginx     Up About a minute (healthy)
+

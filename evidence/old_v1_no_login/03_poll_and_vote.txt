@@ -1,0 +1,92 @@
+﻿# Test 3: create a poll and vote through Nginx (http://localhost:8081)
+
+# Page loads through Nginx (first lines)
+$ curl.exe -s -i -X GET http://localhost:8081/
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+
+# Create a poll
+$ curl.exe -s -i -X POST http://localhost:8081/api/polls -H 'Content-Type: application/json' -d '{"question":"Which container tool do you prefer?","options":["Docker","Podman","Kubernetes"]}'
+HTTP/1.1 201 Created
+Content-Type: application/json; charset=utf-8
+{"id":"6b22159f2e24c2260a81431a","question":"Which container tool do you prefer?","total":0,"options":[{"text":"Docker","votes":0,"percent":0},{"text":"Podman","votes":0,"percent":0},{"text":"Kubernetes","votes":0,"percent":0}]}
+
+# Vote for option 0 (Docker) three times, option 2 once
+$ curl.exe -s -i -X POST http://localhost:8081/api/polls/6b22159f2e24c2260a81431a/vote -H 'Content-Type: application/json' -d '{"option":0}'
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+{"id":"6b22159f2e24c2260a81431a","question":"Which container tool do you prefer?","total":1,"options":[{"text":"Docker","votes":1,"percent":100},{"text":"Podman","votes":0,"percent":0},{"text":"Kubernetes","votes":0,"percent":0}]}
+
+# vote 2
+$ curl.exe -s -i -X POST http://localhost:8081/api/polls/6b22159f2e24c2260a81431a/vote -H 'Content-Type: application/json' -d '{"option":0}'
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+{"id":"6b22159f2e24c2260a81431a","question":"Which container tool do you prefer?","total":2,"options":[{"text":"Docker","votes":2,"percent":100},{"text":"Podman","votes":0,"percent":0},{"text":"Kubernetes","votes":0,"percent":0}]}
+
+# vote 3
+$ curl.exe -s -i -X POST http://localhost:8081/api/polls/6b22159f2e24c2260a81431a/vote -H 'Content-Type: application/json' -d '{"option":0}'
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+{"id":"6b22159f2e24c2260a81431a","question":"Which container tool do you prefer?","total":3,"options":[{"text":"Docker","votes":3,"percent":100},{"text":"Podman","votes":0,"percent":0},{"text":"Kubernetes","votes":0,"percent":0}]}
+
+# vote 4 (option 2)
+$ curl.exe -s -i -X POST http://localhost:8081/api/polls/6b22159f2e24c2260a81431a/vote -H 'Content-Type: application/json' -d '{"option":2}'
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+{"id":"6b22159f2e24c2260a81431a","question":"Which container tool do you prefer?","total":4,"options":[{"text":"Docker","votes":3,"percent":75},{"text":"Podman","votes":0,"percent":0},{"text":"Kubernetes","votes":1,"percent":25}]}
+
+# List polls (counts and percentages)
+$ curl.exe -s -i -X GET http://localhost:8081/api/polls
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+[{"id":"6b22159f2e24c2260a81431a","question":"Which container tool do you prefer?","total":4,"options":[{"text":"Docker","votes":3,"percent":75},{"text":"Podman","votes":0,"percent":0},{"text":"Kubernetes","votes":1,"percent":25}]}]
+
+# Invalid: only 1 option
+$ curl.exe -s -i -X POST http://localhost:8081/api/polls -H 'Content-Type: application/json' -d '{"question":"Q","options":["A"]}'
+HTTP/1.1 400 Bad Request
+Content-Type: application/json; charset=utf-8
+{"error":"A poll needs 2 to 5 options."}
+
+# Invalid: 6 options
+$ curl.exe -s -i -X POST http://localhost:8081/api/polls -H 'Content-Type: application/json' -d '{"question":"Q","options":["1","2","3","4","5","6"]}'
+HTTP/1.1 400 Bad Request
+Content-Type: application/json; charset=utf-8
+{"error":"A poll needs 2 to 5 options."}
+
+# Invalid: bad poll id
+$ curl.exe -s -i -X POST http://localhost:8081/api/polls/not-an-id/vote -H 'Content-Type: application/json' -d '{"option":0}'
+HTTP/1.1 400 Bad Request
+Content-Type: application/json; charset=utf-8
+{"error":"Invalid poll id."}
+
+# Invalid: option out of range
+$ curl.exe -s -i -X POST http://localhost:8081/api/polls/6b22159f2e24c2260a81431a/vote -H 'Content-Type: application/json' -d '{"option":4}'
+HTTP/1.1 404 Not Found
+Content-Type: application/json; charset=utf-8
+{"error":"Poll or option not found."}
+
+# Invalid: injection-style id
+$ curl.exe -s -i -X POST http://localhost:8081/api/polls/%7B%22%24ne%22%3A1%7D/vote -H 'Content-Type: application/json' -d '{"option":0}'
+HTTP/1.1 400 Bad Request
+Content-Type: application/json; charset=utf-8
+{"error":"Invalid poll id."}
+
+# HTML text is stored as plain text
+$ curl.exe -s -i -X POST http://localhost:8081/api/polls -H 'Content-Type: application/json' -d '{"question":"<img src=x onerror=alert(1)>","options":["<b>bold</b>","B"]}'
+HTTP/1.1 201 Created
+Content-Type: application/json; charset=utf-8
+{"id":"6b2215a02e24c2260a81431b","question":"<img src=x onerror=alert(1)>","total":0,"options":[{"text":"<b>bold</b>","votes":0,"percent":0},{"text":"B","votes":0,"percent":0}]}
+
+# Health
+$ curl.exe -s -i -X GET http://localhost:8081/health
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+{"status":"ok","database":"connected","version":"v1.0"}
+
+# Atomic vote test: 50 votes for option 1 (Podman) sent at the same time; expected Podman 0 -> 50
+$ (50 parallel curl.exe POST requests to /api/polls/6b22159f2e24c2260a81431a/vote with {"option":1})
+result: Docker=3, Podman=50, Kubernetes=1 total=54
+
+# Page loaded through Nginx
+$ curl.exe -s http://localhost:8081/ (title line)
+<title>Polling App</title>

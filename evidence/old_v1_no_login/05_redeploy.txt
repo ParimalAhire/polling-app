@@ -1,0 +1,95 @@
+﻿# Test 5: change version v1.0 -> v2.0 and redeploy only the app container
+
+=== BEFORE ===
+
+$ docker inspect polling-app-mongo-1 polling-app-app-1 polling-app-nginx-1 --format '{{.Name}}  id={{.Id}}  started={{.State.StartedAt}}  image={{.Image}}'
+/polling-app-mongo-1  id=fb4fe66e5212e705b5f4683ec7b25f205804a339c434d6f039f258f6c40d7c2b  started=2026-12-16T04:37:08.8639441Z  image=sha256:dde94a8dda52eea0ce5deeb818717e03ad1eb7ea2edd6d76fbccae84737d04b3
+/polling-app-app-1  id=53e223d9bf01d236efa5a1fd412dd309dfeecbb23523f49e7fcde9701c77f14a  started=2026-12-16T04:37:15.0695581Z  image=sha256:64560fabca9b24217b6e4aaa455ead1a24606dc6171caf5aab90802358034706
+/polling-app-nginx-1  id=f4f2261244128a0fc4dec9a66d5965cb1f8a8f3d08d52eb138893cd773410d7b  started=2026-12-16T04:37:20.8195355Z  image=sha256:2e13a8c36cad7d1d5cff0205c26f622090e578234c35891e4455fed94466c04e
+
+$ curl.exe -s http://localhost:8081/api/version
+{"version":"v1.0","container":"53e223d9bf01"}
+
+$ curl.exe -s http://localhost:8081/api/polls
+[{"id":"6b2215a02e24c2260a81431b","question":"<img src=x onerror=alert(1)>","total":0,"options":[{"text":"<b>bold</b>","votes":0,"percent":0},{"text":"B","votes":0,"percent":0}]},{"id":"6b22159f2e24c2260a81431a","question":"Which container tool do you prefer?","total":54,"options":[{"text":"Docker","votes":3,"percent":6},{"text":"Podman","votes":50,"percent":93},{"text":"Kubernetes","votes":1,"percent":2}]}]
+
+=== CHANGE THE CODE: app/version.js ===
+
+$ Get-Content app\version.js
+// The version label shown on the web page.
+// Change this one line (for example to "v2.0") to demonstrate a redeploy.
+module.exports = "v2.0";
+
+=== REDEPLOY ONLY THE APP ===
+
+$ docker compose up -d --build --no-deps app
+#1 [internal] load local bake definitions
+#1 reading from stdin 510B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 563B 0.0s done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/node:26-alpine
+#3 DONE 0.2s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 130B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 452B done
+#5 DONE 0.0s
+
+#6 [1/5] FROM docker.io/library/node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
+#6 resolve docker.io/library/node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e 0.0s done
+#6 DONE 0.0s
+
+#7 [2/5] WORKDIR /app
+#7 CACHED
+
+#8 [3/5] COPY package.json package-lock.json ./
+#8 CACHED
+
+#9 [4/5] RUN npm ci --omit=dev && npm cache clean --force
+#9 CACHED
+
+#10 [5/5] COPY --chown=node:node . .
+#10 DONE 0.0s
+
+#11 exporting to image
+#11 exporting layers 0.1s done
+#11 exporting manifest sha256:20dcad0ee81be28afc7e6af6f6f33a99763d2373d4752b2f1b47e275b1d2dba9 0.0s done
+#11 exporting config sha256:8150faf9b698a2f164123c317ac0bc94cb53af0fb1f3971a5ae51d2db0b65ffc done
+#11 exporting attestation manifest sha256:44d7c407379cc96dd3e952c234be3f38bc189309583e41691f520d84317500d8 0.0s done
+#11 exporting manifest list sha256:bcda08b00cdab00583cd2306951634dfa311a8d949a790989ea306c634e84122
+#11 exporting manifest list sha256:bcda08b00cdab00583cd2306951634dfa311a8d949a790989ea306c634e84122 0.0s done
+#11 naming to docker.io/library/polling-app:latest done
+#11 unpacking to docker.io/library/polling-app:latest 0.0s done
+#11 DONE 0.2s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.0s
+
+=== AFTER ===
+
+$ docker inspect polling-app-mongo-1 polling-app-app-1 polling-app-nginx-1 --format '{{.Name}}  id={{.Id}}  started={{.State.StartedAt}}  image={{.Image}}'
+/polling-app-mongo-1  id=fb4fe66e5212e705b5f4683ec7b25f205804a339c434d6f039f258f6c40d7c2b  started=2026-12-16T04:37:08.8639441Z  image=sha256:dde94a8dda52eea0ce5deeb818717e03ad1eb7ea2edd6d76fbccae84737d04b3
+/polling-app-app-1  id=4e4dbde66f165747775cd7dc5248a86f21be8700f2fbe6e3befc3beec61f6f2f  started=2026-12-16T04:39:31.93864Z  image=sha256:bcda08b00cdab00583cd2306951634dfa311a8d949a790989ea306c634e84122
+/polling-app-nginx-1  id=f4f2261244128a0fc4dec9a66d5965cb1f8a8f3d08d52eb138893cd773410d7b  started=2026-12-16T04:37:20.8195355Z  image=sha256:2e13a8c36cad7d1d5cff0205c26f622090e578234c35891e4455fed94466c04e
+
+$ docker compose ps
+NAME                  IMAGE                COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+polling-app-app-1     polling-app:latest   "docker-entrypoint.s…"   app       23 seconds ago   Up 22 seconds (healthy)   3000/tcp
+polling-app-mongo-1   polling-mongo:1.0    "docker-entrypoint.s…"   mongo     2 minutes ago    Up 2 minutes (healthy)    27017/tcp
+polling-app-nginx-1   polling-nginx:1.0    "/docker-entrypoint.…"   nginx     2 minutes ago    Up 2 minutes (healthy)    0.0.0.0:8081->80/tcp, [::]:8081->80/tcp
+
+$ curl.exe -s http://localhost:8081/api/version
+{"version":"v2.0","container":"4e4dbde66f16"}
+
+$ curl.exe -s -o NUL -w "page via nginx: HTTP %{http_code}\n" http://localhost:8081/
+page via nginx: HTTP 200
+
+$ curl.exe -s http://localhost:8081/api/polls
+[{"id":"6b2215a02e24c2260a81431b","question":"<img src=x onerror=alert(1)>","total":0,"options":[{"text":"<b>bold</b>","votes":0,"percent":0},{"text":"B","votes":0,"percent":0}]},{"id":"6b22159f2e24c2260a81431a","question":"Which container tool do you prefer?","total":54,"options":[{"text":"Docker","votes":3,"percent":6},{"text":"Podman","votes":50,"percent":93},{"text":"Kubernetes","votes":1,"percent":2}]}]
