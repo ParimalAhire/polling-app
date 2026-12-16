@@ -84,6 +84,7 @@ if ($Part -eq "main") {
   $mine = (Json $r) | Where-Object { $_.id -eq $pollId }
   Check "no counts or total for an open poll she has not voted in" ($mine.showResults -eq $false -and $null -eq $mine.total -and $null -eq $mine.options[0].votes)
   $r = Call "Alice votes for option 0 (Docker)" POST "/api/polls/$pollId/vote" alice '{"option":0}'; Check "200 and results now shown" ($r.Status -eq 200 -and (Json $r).showResults -eq $true -and (Json $r).total -eq 1)
+  Check "response says her choice was option 0 (myChoice)" ((Json $r).myChoice -eq 0)
   $r = Call "Alice votes AGAIN (must be rejected)" POST "/api/polls/$pollId/vote" alice '{"option":1}'; Check "409 already voted" ($r.Status -eq 409)
   $r = Call "Bob votes for option 0" POST "/api/polls/$pollId/vote" bob '{"option":0}'; Check "200" ($r.Status -eq 200)
   $r = Call "Bob lists polls (counts now visible)" GET "/api/polls" bob $null

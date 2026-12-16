@@ -23,6 +23,12 @@ function presentPoll(poll, user) {
     ),
   };
   if (showResults) result.total = total;
+  // The voter's own choice (index of the option). Votes cast before this feature
+  // did not record the choice, so it can be null: the page then shows "You voted" only.
+  if (hasVoted) {
+    const choice = poll.choices ? poll.choices[user.id] : undefined;
+    result.myChoice = Number.isInteger(choice) ? choice : null;
+  }
   return result;
 }
 

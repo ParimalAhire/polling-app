@@ -196,9 +196,10 @@ function createApp({ db, sessionMiddleware }) {
 
       const userId = new ObjectId(req.session.user.id);
 
-      // ONE atomic update does all checks and both changes:
+      // ONE atomic update does all checks and all changes:
       // poll is open, this user is not in "voters", the option exists,
-      // then add 1 to the option and add the user to "voters".
+      // then add 1 to the option, add the user to "voters" and remember
+      // which option this user chose (choices.<userId>) for the "Your vote" label.
       const updated = await polls.findOneAndUpdate(
         {
           _id: id,
@@ -206,7 +207,11 @@ function createApp({ db, sessionMiddleware }) {
           voters: { $ne: userId },
           [`options.${index}`]: { $exists: true },
         },
-        { $inc: { [`options.${index}.votes`]: 1 }, $push: { voters: userId } },
+        {
+          $inc: { [`options.${index}.votes`]: 1 },
+          $push: { voters: userId },
+          $set: { [`choices.${userId}`]: index },
+        },
         { returnDocument: "after" }
       );
       if (updated) return res.json(presentPoll(updated, req.session.user));

@@ -30,6 +30,31 @@ test("voter who has voted sees counts and percentages", () => {
   assert.strictEqual(p.total, 4);
 });
 
+test("voter sees which option they chose", () => {
+  const p = presentPoll(makePoll({ voters: [voterId], choices: { [voterId.toString()]: 1 } }), voter);
+  assert.strictEqual(p.myChoice, 1);
+});
+
+test("old vote without a recorded choice gives myChoice null", () => {
+  const p = presentPoll(makePoll({ voters: [voterId] }), voter);
+  assert.strictEqual(p.hasVoted, true);
+  assert.strictEqual(p.myChoice, null);
+});
+
+test("choice is also returned for a closed poll, and never for someone who did not vote", () => {
+  const closed = presentPoll(makePoll({ status: "closed", voters: [voterId], choices: { [voterId.toString()]: 0 } }), voter);
+  assert.strictEqual(closed.myChoice, 0);
+  const other = { id: new ObjectId().toString(), role: "voter" };
+  const p = presentPoll(makePoll({ voters: [voterId], choices: { [voterId.toString()]: 0 } }), other);
+  assert.strictEqual(p.myChoice, undefined);
+});
+
+test("choices of other users are never sent", () => {
+  const p = presentPoll(makePoll({ voters: [voterId], choices: { [voterId.toString()]: 1 } }), voter);
+  assert.strictEqual(p.choices, undefined);
+  assert.strictEqual(JSON.stringify(p).includes(voterId.toString()), false);
+});
+
 test("closed poll shows results to everyone", () => {
   const p = presentPoll(makePoll({ status: "closed" }), voter);
   assert.strictEqual(p.showResults, true);
