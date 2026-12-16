@@ -1,4 +1,4 @@
-# Polling App - Docker Containerization (Case Study 11)
+# PollPad (Polling App) - Docker Containerization (Case Study 11)
 
 An online polling application (Node.js + MongoDB + Nginx) where every part runs in its own Docker container.
 There are two roles: **admin** (creates, closes and deletes polls) and **voter** (registers, logs in, votes once per open poll).
@@ -70,7 +70,7 @@ The small label in the page footer changes; the MongoDB container is not touched
 - Sessions are stored in MongoDB; the cookie is HttpOnly and SameSite=Lax.
 - Roles are checked on the server for every admin route (the admin page is also not served to voters).
 - One vote per user: a single atomic MongoDB update checks that the poll is open and the user has not voted, then adds the vote and the user together.
-- A voter does not receive counts for an open poll until they have voted.
+- A voter does not receive counts for an open poll until they have voted. After voting, the voter's own choice is marked **Your vote** (the choice is stored in the same atomic update as the vote; votes cast before this feature have no recorded choice and show only **You voted**).
 - 5 wrong passwords for one username from one address lock that login for 15 minutes (counted in MongoDB).
 - Write requests from another website (wrong `Origin`) are refused.
 - User text is shown with `textContent`, never as HTML.

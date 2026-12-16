@@ -1,0 +1,23 @@
+﻿UI redesign checks (real browser, running stack at http://localhost:<HOST_PORT>, app v2.0)
+Date: 2026-12-16
+
+Automated
+- Unit tests: 16 passed, 0 failed
+- API/security script (scripts/api-tests.ps1 -Part main): 43 checks passed, 0 failed (includes myChoice returned after voting)
+- Redeploy: docker compose up -d --build --no-deps app (twice); MongoDB and Nginx container IDs and start times unchanged
+
+Checked by hand in Chrome (desktop width), browser console: no errors on any page
+- Login: Log in / Register toggle, empty-form message, wrong-password message, Enter key submits, redirect by role
+- Voter: grid of cards, whole option row clickable (mouse), Submit disabled until a choice is made, Enter submits, toast, "Your vote" highlight, bar emphasis for the highest option, highlight still present after reload and on a closed poll, polls not voted show "You did not vote", Open/Closed filter, user menu (open, Esc, Log out)
+- Admin: summary cards, create poll (Enter key, empty option error toast, add/remove options, 5-option limit), All/Open/Closed filters, close dialog (Esc cancels, confirm closes), delete dialog (shown; Esc cancels), user menu, Log out
+
+Checked at phone width (390 px frame, real app inside an iframe; not a real phone)
+- Voter list, vote by tapping, Your vote, user menu; admin dashboard (2x2 cards, create panel above list), delete dialog; login page
+- Found and fixed: toast covered the user menu on phones (toasts now at the bottom)
+
+Not checked
+- A real phone or touch device; other browsers (Firefox, Safari); screen reader; automated contrast tool (colours chosen for >= 4.5:1 text contrast by calculation only)
+- Console errors inside the phone frame (the console tool reads the top page only)
+- Delete confirmation was only exercised up to the dialog (cancel); a successful delete through the new dialog was not clicked
+- Loading skeletons, the "Could not load polls" retry state and the empty states in the real app (seen only in the preview with fake data)
+- Registering a new account through the new Register form (the toggle and validation were checked, not a successful registration)
