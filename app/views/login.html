@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Polling App - Log in</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar"><h1>Polling App</h1></header>
+
+  <main class="container">
+    <section class="card auth-card">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" id="tab-login" role="tab">Log in</button>
+        <button type="button" class="tab" id="tab-register" role="tab">Register</button>
+      </div>
+
+      <form id="auth-form" novalidate>
+        <label for="username">Username</label>
+        <input type="text" id="username" autocomplete="username" maxlength="20" required>
+        <p class="hint" id="username-hint" hidden>3 to 20 characters: letters, digits or underscore.</p>
+
+        <label for="password">Password</label>
+        <input type="password" id="password" autocomplete="current-password" maxlength="72" required>
+        <p class="hint" id="password-hint" hidden>At least 8 characters.</p>
+
+        <div id="message"></div>
+        <button type="submit" class="block" id="submit">Log in</button>
+      </form>
+      <p class="note" id="register-note" hidden>New accounts are voter accounts.</p>
+    </section>
+  </main>
+
+  <footer class="footer" id="footer"></footer>
+  <script src="/common.js"></script>
+  <script src="/login.js"></script>
+</body>
+</html>

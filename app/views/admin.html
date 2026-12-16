@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Polling App - Admin</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Polling App - Admin</h1>
+    <div class="who"><span id="who"></span><button type="button" class="link" id="logout">Log out</button></div>
+  </header>
+
+  <main class="container">
+    <section class="stats" id="stats" aria-label="Totals"></section>
+
+    <section class="card">
+      <h2>Create a poll</h2>
+      <form id="poll-form" novalidate>
+        <label for="question">Question</label>
+        <input type="text" id="question" maxlength="200" placeholder="What should we have for lunch?">
+        <label>Options (2 to 5)</label>
+        <div id="options"></div>
+        <div class="row">
+          <button type="button" class="secondary" id="add-option">+ Add option</button>
+          <button type="submit" id="create">Create poll</button>
+        </div>
+      </form>
+      <div id="form-message"></div>
+    </section>
+
+    <h2 class="section">All polls</h2>
+    <div id="message"></div>
+    <div id="polls" aria-live="polite"></div>
+  </main>
+
+  <footer class="footer" id="footer"></footer>
+  <script src="/common.js"></script>
+  <script src="/admin.js"></script>
+</body>
+</html>

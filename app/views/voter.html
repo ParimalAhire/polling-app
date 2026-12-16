@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Polling App - Vote</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Polling App</h1>
+    <div class="who"><span id="who"></span><button type="button" class="link" id="logout">Log out</button></div>
+  </header>
+
+  <main class="container">
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" id="tab-open" role="tab">Open polls</button>
+      <button type="button" class="tab" id="tab-closed" role="tab">Closed polls</button>
+    </div>
+    <div id="message"></div>
+    <div id="polls" aria-live="polite"></div>
+  </main>
+
+  <footer class="footer" id="footer"></footer>
+  <script src="/common.js"></script>
+  <script src="/voter.js"></script>
+</body>
+</html>
