@@ -1,0 +1,80 @@
+name: polling-app
+
+services:
+  # ---------- Database ----------
+  mongo:
+    build: ./mongo
+    image: polling-mongo:1.0
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      APP_DB_NAME: ${APP_DB_NAME}
+      APP_DB_USER: ${APP_DB_USER}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - backend
+    healthcheck:
+      # Signs in as the app user, so it passes only after the setup script has finished.
+      test: ["CMD-SHELL", "mongosh --quiet -u \"$$APP_DB_USER\" -p \"$$APP_DB_PASSWORD\" --authenticationDatabase \"$$APP_DB_NAME\" \"$$APP_DB_NAME\" --eval 'quit(db.runCommand({ping:1}).ok === 1 ? 0 : 1)'"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 30s
+
+  # ---------- Node.js application ----------
+  app:
+    build: ./app
+    image: polling-app:latest
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      MONGO_HOST: mongo
+      MONGO_DB: ${APP_DB_NAME}
+      MONGO_USER: ${APP_DB_USER}
+      MONGO_PASSWORD: ${APP_DB_PASSWORD}
+      SESSION_SECRET: ${SESSION_SECRET}
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+    healthcheck:
+      # /health checks the database connection too.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # ---------- Nginx reverse proxy ----------
+  nginx:
+    build: ./nginx
+    image: polling-nginx:1.0
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-8080}:80"      # the only published port
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - frontend
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/nginx-health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+networks:
+  frontend:            # nginx <-> app
+  backend:             # app <-> mongo, no outside access
+    internal: true
+
+volumes:
+  mongo_data:
